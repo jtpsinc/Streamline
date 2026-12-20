@@ -1,7 +1,7 @@
 # Streamline
 
 A World of Warcraft: Forever addon (interface 16001) that cuts out the tedious clicking around questing
-and inventory. It only does things a player would click anyway. It never moves your character, fights,
+and inventory, and tracks your play stats. It only does things a player would click anyway. It never moves your character, fights,
 or plays the game for you.
 
 **Hold Shift** while talking to an NPC or opening a vendor to pause Streamline for that moment, for
@@ -29,6 +29,20 @@ example to read a quest's story text.
 | Full-bag warning | Yes | Warns once when you're down to 3 free slots (adjustable). |
 | Bag sort | Command | `/sl sort` uses the game's own bag sort. |
 
+### Stats
+Type `/sl stats` (or click **Open stats window** in the options) for a window showing **this session**
+and **all time** for the character you're on:
+
+- **Your play:** time played, experience gained, experience per hour, time to next level, levels gained,
+  gold earned and spent, net gold per hour, quests completed, quests per hour, kills and deaths.
+- **What Streamline did for you:** quests it accepted and turned in, dialog clicks it skipped, junk sold
+  and the gold it brought in, repair costs (your gold and guild gold), items fast-looted, duels declined,
+  and an estimate of clicks saved.
+
+A session starts when you log in or `/reload`; `/sl stats session` starts a fresh one, for example at the
+start of a farming run. Stats stay on your PC (in the game's `WTF` folder) and are never sent anywhere.
+All-time stats count from when you installed this version, so they start at zero.
+
 ### Other
 | Feature | On by default | What happens |
 |---|---|---|
@@ -45,6 +59,9 @@ see what it does.
 | Command | What it does |
 |---|---|
 | `/sl` | Open the options panel |
+| `/sl stats` | Show or hide the stats window |
+| `/sl stats session` | Start a fresh stats session (all-time stats are kept) |
+| `/sl stats reset` | Erase this character's all-time stats (asks you to confirm) |
 | `/sl sort` | Sort your bags |
 | `/sl sell` | Sell gray junk now (a vendor must be open) |
 | `/sl bagwarn 5` | Warn when you have 5 or fewer free bag slots |

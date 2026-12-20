@@ -9,6 +9,7 @@ ns.On("QUEST_DETAIL", function()
     -- Some quests are accepted by the game on their own; leave those alone.
     if QuestGetAutoAccept and QuestGetAutoAccept() then return end
     AcceptQuest()
+    ns.Count("autoAccepted")
 end)
 
 -- A group member shared an escort quest that needs a yes.
@@ -16,6 +17,7 @@ ns.On("QUEST_ACCEPT_CONFIRM", function()
     if not ns.db.autoAccept or ns.Paused() then return end
     ConfirmAcceptQuest()
     StaticPopup_Hide("QUEST_ACCEPT")
+    ns.Count("autoAccepted")
 end)
 
 ---------------------------------------------------------------------------
@@ -27,6 +29,7 @@ ns.On("QUEST_PROGRESS", function()
     -- Quests that take gold from you are left for you to decide.
     if GetQuestMoneyToGet and (GetQuestMoneyToGet() or 0) > 0 then return end
     CompleteQuest()
+    ns.Count("dialogSkips")
 end)
 
 local function SuggestReward(numChoices)
@@ -54,6 +57,7 @@ ns.On("QUEST_COMPLETE", function()
     end
     if not ns.db.autoTurnIn or ns.Paused() then return end
     GetQuestReward(numChoices) -- 0 = no choice to make, 1 = the only reward
+    ns.Count("autoTurnedIn")
 end)
 
 ---------------------------------------------------------------------------
@@ -67,6 +71,7 @@ ns.On("GOSSIP_SHOW", function()
         for _, q in ipairs(C_GossipInfo.GetActiveQuests() or {}) do
             if q.isComplete and q.questID then
                 C_GossipInfo.SelectActiveQuest(q.questID)
+                ns.Count("dialogSkips")
                 return
             end
         end
@@ -76,6 +81,7 @@ ns.On("GOSSIP_SHOW", function()
         for _, q in ipairs(C_GossipInfo.GetAvailableQuests() or {}) do
             if q.questID and not q.isIgnored and not (db.skipTrivial and q.isTrivial) then
                 C_GossipInfo.SelectAvailableQuest(q.questID)
+                ns.Count("dialogSkips")
                 return
             end
         end
@@ -92,6 +98,7 @@ ns.On("QUEST_GREETING", function()
             local _, isComplete = GetActiveTitle(i)
             if isComplete then
                 SelectActiveQuest(i)
+                ns.Count("dialogSkips")
                 return
             end
         end
@@ -102,6 +109,7 @@ ns.On("QUEST_GREETING", function()
             local isTrivial = GetAvailableQuestInfo and GetAvailableQuestInfo(i)
             if not (db.skipTrivial and isTrivial) then
                 SelectAvailableQuest(i)
+                ns.Count("dialogSkips")
                 return
             end
         end

@@ -64,6 +64,19 @@ local function Build()
         y = y - 26
     end
 
+    local statsButton = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    statsButton:SetSize(160, 24)
+    statsButton:SetPoint("TOPLEFT", 22, y - 12)
+    statsButton:SetText("Open stats window")
+    statsButton:SetScript("OnClick", function()
+        -- Close the options window so the stats window isn't hidden behind it.
+        if not InCombatLockdown() then
+            if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
+            if InterfaceOptionsFrame and InterfaceOptionsFrame:IsShown() then HideUIPanel(InterfaceOptionsFrame) end
+        end
+        ns.ToggleStats()
+    end)
+
     panel:SetScript("OnShow", ns.RefreshOptions)
 
     if Settings and Settings.RegisterCanvasLayoutCategory then

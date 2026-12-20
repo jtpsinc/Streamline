@@ -1,0 +1,305 @@
+-- Streamline: stats. Tracks your play (XP, gold, quests, kills) and what Streamline
+-- did for you, for this session and for the character's whole history.
+-- Everything stays on your PC in WTF\...\SavedVariables\Streamline.lua; nothing is sent anywhere.
+local _, ns = ...
+
+local session = {}   -- counters since login or /reload (or /sl stats session)
+local life           -- this character's all-time counters (saved between sessions)
+local sessionStart   -- GetTime() when the session began
+local lastXP, lastXPMax, lastMoney
+
+---------------------------------------------------------------------------
+-- Counting
+---------------------------------------------------------------------------
+function ns.Count(key, amount)
+    amount = amount or 1
+    if amount == 0 then return end
+    session[key] = (session[key] or 0) + amount
+    if life then life[key] = (life[key] or 0) + amount end
+end
+
+local function Elapsed()
+    return sessionStart and (GetTime() - sessionStart) or 0
+end
+
+local function NewLife()
+    return { since = date("%Y-%m-%d") }
+end
+
+table.insert(ns.inits, function()
+    StreamlineCharDB = StreamlineCharDB or {}
+    StreamlineCharDB.stats = StreamlineCharDB.stats or NewLife()
+    life = StreamlineCharDB.stats
+end)
+
+ns.On("PLAYER_ENTERING_WORLD", function()
+    if sessionStart then return end -- only the first time after login or /reload
+    sessionStart = GetTime()
+    lastXP, lastXPMax = UnitXP("player"), UnitXPMax("player")
+    lastMoney = GetMoney()
+end)
+
+-- Session time is added to the all-time total when you log out or /reload.
+ns.On("PLAYER_LOGOUT", function()
+    if life then life.timePlayed = (life.timePlayed or 0) + Elapsed() end
+end)
+
+ns.On("PLAYER_XP_UPDATE", function(_, unit)
+    if unit and unit ~= "player" then return end
+    if not lastXP then return end
+    local xp = UnitXP("player")
+    local gained
+    if xp < lastXP then
+        -- Leveled up: the rest of the old level plus progress into the new one.
+        gained = (lastXPMax or 0) - lastXP + xp
+    else
+        gained = xp - lastXP
+    end
+    if gained > 0 then ns.Count("xp", gained) end
+    lastXP, lastXPMax = xp, UnitXPMax("player")
+end)
+
+ns.On("PLAYER_LEVEL_UP", function() ns.Count("levels") end)
+
+ns.On("PLAYER_MONEY", function()
+    if not lastMoney then return end
+    local money = GetMoney()
+    local delta = money - lastMoney
+    if delta > 0 then ns.Count("goldEarned", delta) elseif delta < 0 then ns.Count("goldSpent", -delta) end
+    lastMoney = money
+end)
+
+ns.On("QUEST_TURNED_IN", function() ns.Count("questsDone") end)
+ns.On("PLAYER_DEAD", function() ns.Count("deaths") end)
+
+local playerGUID
+ns.On("COMBAT_LOG_EVENT_UNFILTERED", function()
+    local _, subevent, _, sourceGUID = CombatLogGetCurrentEventInfo()
+    if subevent ~= "PARTY_KILL" then return end
+    playerGUID = playerGUID or UnitGUID("player")
+    if sourceGUID == playerGUID then ns.Count("kills") end
+end)
+
+---------------------------------------------------------------------------
+-- Formatting
+---------------------------------------------------------------------------
+local function Num(n)
+    n = math.floor((n or 0) + 0.5)
+    if BreakUpLargeNumbers then return BreakUpLargeNumbers(n) end
+    local s = tostring(n)
+    while true do
+        local changed
+        s, changed = s:gsub("^(-?%d+)(%d%d%d)", "%1,%2")
+        if changed == 0 then return s end
+    end
+end
+
+local function Time(seconds)
+    seconds = math.floor(seconds or 0)
+    local h, m = math.floor(seconds / 3600), math.floor(seconds % 3600 / 60)
+    if h >= 24 then return ("%dd %dh"):format(math.floor(h / 24), h % 24) end
+    if h > 0 then return ("%dh %dm"):format(h, m) end
+    return ("%dm"):format(m)
+end
+
+local function Gold(copper)
+    copper = math.floor(copper or 0)
+    if copper < 0 then return "-" .. ns.Money(-copper) end
+    return ns.Money(copper)
+end
+
+-- Per-hour rate, or a dash until there's enough time to make it meaningful.
+local function PerHour(amount, seconds)
+    if not seconds or seconds < 120 then return nil end
+    return (amount or 0) * 3600 / seconds
+end
+
+local function Get(t, key) return t and t[key] or 0 end
+
+-- Rough count of clicks Streamline did for you.
+local function ClicksSaved(t)
+    return Get(t, "autoAccepted") + Get(t, "autoTurnedIn") + Get(t, "dialogSkips")
+        + Get(t, "junkSold") + Get(t, "repairs")
+end
+
+local function TimeToLevel()
+    local max = UnitXPMax("player")
+    if not max or max == 0 then return "Max level" end
+    local rate = PerHour(session.xp, Elapsed())
+    if not rate or rate <= 0 then return "-" end
+    return Time((max - UnitXP("player")) / rate * 3600)
+end
+
+---------------------------------------------------------------------------
+-- What the window shows. Each row: label, then a function per column.
+---------------------------------------------------------------------------
+local function LifeTime() return Get(life, "timePlayed") + Elapsed() end
+
+local ROWS = {
+    { header = "Your play" },
+    { "Time played",       function() return Time(Elapsed()) end,
+                           function() return Time(LifeTime()) end },
+    { "Experience gained", function() return Num(session.xp) end,
+                           function() return Num(Get(life, "xp")) end },
+    { "Experience / hour", function() local r = PerHour(session.xp, Elapsed()); return r and Num(r) or "-" end,
+                           function() local r = PerHour(Get(life, "xp"), LifeTime()); return r and Num(r) or "-" end },
+    { "Time to next level", function() return TimeToLevel() end,
+                           function() return "" end },
+    { "Levels gained",     function() return Num(session.levels) end,
+                           function() return Num(Get(life, "levels")) end },
+    { "Gold earned",       function() return Gold(session.goldEarned) end,
+                           function() return Gold(Get(life, "goldEarned")) end },
+    { "Gold spent",        function() return Gold(session.goldSpent) end,
+                           function() return Gold(Get(life, "goldSpent")) end },
+    { "Net gold / hour",   function()
+                               local r = PerHour(Get(session, "goldEarned") - Get(session, "goldSpent"), Elapsed())
+                               return r and Gold(r) or "-" end,
+                           function()
+                               local r = PerHour(Get(life, "goldEarned") - Get(life, "goldSpent"), LifeTime())
+                               return r and Gold(r) or "-" end },
+    { "Quests completed",  function() return Num(session.questsDone) end,
+                           function() return Num(Get(life, "questsDone")) end },
+    { "Quests / hour",     function() local r = PerHour(session.questsDone, Elapsed()); return r and ("%.1f"):format(r) or "-" end,
+                           function() local r = PerHour(Get(life, "questsDone"), LifeTime()); return r and ("%.1f"):format(r) or "-" end },
+    { "Kills",             function() return Num(session.kills) end,
+                           function() return Num(Get(life, "kills")) end },
+    { "Deaths",            function() return Num(session.deaths) end,
+                           function() return Num(Get(life, "deaths")) end },
+
+    { header = "What Streamline did for you" },
+    { "Quests accepted",   function() return Num(session.autoAccepted) end,
+                           function() return Num(Get(life, "autoAccepted")) end },
+    { "Quests turned in",  function() return Num(session.autoTurnedIn) end,
+                           function() return Num(Get(life, "autoTurnedIn")) end },
+    { "Dialog clicks skipped", function() return Num(session.dialogSkips) end,
+                           function() return Num(Get(life, "dialogSkips")) end },
+    { "Junk items sold",   function() return Num(session.junkSold) end,
+                           function() return Num(Get(life, "junkSold")) end },
+    { "Gold from junk",    function() return Gold(session.junkGold) end,
+                           function() return Gold(Get(life, "junkGold")) end },
+    { "Repairs (your gold)", function() return Gold(session.repairGold) end,
+                           function() return Gold(Get(life, "repairGold")) end },
+    { "Repairs (guild gold)", function() return Gold(session.guildRepairGold) end,
+                           function() return Gold(Get(life, "guildRepairGold")) end },
+    { "Items fast-looted", function() return Num(session.fastLooted) end,
+                           function() return Num(Get(life, "fastLooted")) end },
+    { "Duels declined",    function() return Num(session.duelsDeclined) end,
+                           function() return Num(Get(life, "duelsDeclined")) end },
+    { "Clicks saved (estimate)", function() return Num(ClicksSaved(session)) end,
+                           function() return Num(ClicksSaved(life)) end },
+}
+
+---------------------------------------------------------------------------
+-- The stats window
+---------------------------------------------------------------------------
+local window, cells, footer
+local ROW_H, WIDTH = 17, 420
+
+local function Refresh()
+    if not window then return end
+    for _, cell in ipairs(cells) do
+        cell.session:SetText(cell.row[2]())
+        cell.life:SetText(cell.row[3]())
+    end
+    footer:SetText(("All time = this character since %s. Drag to move this window."):format(
+        life and life.since or "today"))
+end
+
+local function BuildWindow()
+    local ok, f = pcall(CreateFrame, "Frame", "StreamlineStatsFrame", UIParent, "BasicFrameTemplateWithInset")
+    if not ok then
+        f = CreateFrame("Frame", "StreamlineStatsFrame", UIParent)
+        local bg = f:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetColorTexture(0, 0, 0, 0.85)
+        local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")
+        close:SetPoint("TOPRIGHT", 2, 2)
+    end
+    window = f
+    f:SetSize(WIDTH, 92 + #ROWS * ROW_H)
+    f:SetFrameStrata("DIALOG")
+    f:SetClampedToScreen(true)
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local point, _, relPoint, x, y = self:GetPoint()
+        ns.db.statsPos = { point, relPoint, x, y }
+    end)
+    local pos = ns.db.statsPos
+    if pos then f:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else f:SetPoint("CENTER") end
+    tinsert(UISpecialFrames, "StreamlineStatsFrame") -- Esc closes it
+
+    local title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    title:SetPoint("TOP", 0, -5)
+    title:SetText("Streamline Stats")
+
+    local colSession = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    colSession:SetPoint("TOPRIGHT", -130, -32)
+    colSession:SetText("This session")
+    local colLife = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    colLife:SetPoint("TOPRIGHT", -18, -32)
+    colLife:SetText("All time")
+
+    cells = {}
+    local y = -50
+    for _, row in ipairs(ROWS) do
+        if row.header then
+            local h = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            h:SetPoint("TOPLEFT", 16, y - 4)
+            h:SetText(row.header)
+        else
+            local label = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            label:SetPoint("TOPLEFT", 24, y)
+            label:SetText(row[1])
+            local s = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            s:SetPoint("TOPRIGHT", -130, y)
+            local l = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+            l:SetPoint("TOPRIGHT", -18, y)
+            cells[#cells + 1] = { row = row, session = s, life = l }
+        end
+        y = y - ROW_H
+    end
+
+    footer = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    footer:SetPoint("BOTTOM", 0, 12)
+    footer:SetWidth(WIDTH - 30)
+
+    local elapsed = 0
+    f:SetScript("OnUpdate", function(_, dt)
+        elapsed = elapsed + dt
+        if elapsed >= 1 then elapsed = 0; Refresh() end
+    end)
+    f:SetScript("OnShow", Refresh)
+    f:Hide()
+end
+
+function ns.ToggleStats()
+    if not window then BuildWindow() end
+    if window:IsShown() then window:Hide() else window:Show() end
+end
+
+-- /sl stats [session | reset]
+function ns.StatsCommand(arg)
+    arg = (arg or ""):lower()
+    if arg == "" then
+        ns.ToggleStats()
+    elseif arg == "session" then
+        session = {}
+        if life then life.timePlayed = Get(life, "timePlayed") + Elapsed() end
+        sessionStart = GetTime()
+        ns.Print("Started a new stats session.", true)
+        Refresh()
+    elseif arg == "reset" then
+        ns.Print("This erases this character's all-time stats. Type /sl stats reset yes to confirm.", true)
+    elseif arg == "reset yes" then
+        StreamlineCharDB.stats = NewLife()
+        life = StreamlineCharDB.stats
+        ns.Print("This character's all-time stats were reset.", true)
+        Refresh()
+    else
+        ns.Print("Usage: /sl stats, /sl stats session, or /sl stats reset", true)
+    end
+end

@@ -143,6 +143,9 @@ local function Help()
     ns.Print("commands:", true)
     local lines = {
         "/sl  - open the options panel",
+        "/sl stats  - show or hide the stats window",
+        "/sl stats session  - start a fresh stats session (all-time stats are kept)",
+        "/sl stats reset  - erase this character's all-time stats",
         "/sl sort  - sort your bags",
         "/sl sell  - sell gray junk (vendor must be open)",
         "/sl bagwarn <number>  - warn at this many free bag slots",
@@ -175,6 +178,8 @@ SlashCmdList.STREAMLINE = function(msg)
         ns.OpenOptions()
     elseif cmd == "help" or cmd == "?" then
         Help()
+    elseif cmd == "stats" then
+        ns.StatsCommand(rest)
     elseif cmd == "sort" then
         ns.SortBags()
     elseif cmd == "sell" then

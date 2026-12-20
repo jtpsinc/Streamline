@@ -91,6 +91,8 @@ function ns.SellJunk(manual, onDone)
             if ItemAt(item.bag, item.slot) == item.link then
                 UseItem(item.bag, item.slot)
                 sold, earned = sold + 1, earned + item.value
+                ns.Count("junkSold")
+                ns.Count("junkGold", item.value)
             end
         end
     end)
@@ -99,6 +101,8 @@ end
 local function PersonalRepair(cost)
     if GetMoney() >= cost then
         RepairAllItems()
+        ns.Count("repairs")
+        ns.Count("repairGold", cost)
         ns.Print("Repaired everything for " .. ns.Money(cost) .. ".")
     else
         ns.Print(("Not enough gold to repair everything (%s needed)."):format(ns.Money(cost)), true)
@@ -116,8 +120,11 @@ local function Repair()
         C_Timer.After(0.5, function()
             local left, still = GetRepairAllCost()
             if still and left and left > 0 then
+                ns.Count("guildRepairGold", cost - left)
                 PersonalRepair(left) -- the guild couldn't cover it
             else
+                ns.Count("repairs")
+                ns.Count("guildRepairGold", cost)
                 ns.Print("Repaired everything with guild funds (" .. ns.Money(cost) .. ").")
             end
         end)
@@ -172,6 +179,7 @@ ns.On("LOOT_READY", function(_, autoLoot)
     local now = GetTime()
     if now - lastLoot < 0.3 then return end -- this event can fire twice per corpse
     lastLoot = now
+    ns.Count("fastLooted", GetNumLootItems())
     for i = GetNumLootItems(), 1, -1 do
         LootSlot(i)
     end
