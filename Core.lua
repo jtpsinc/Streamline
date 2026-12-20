@@ -41,6 +41,7 @@ ns.defaults = {
     -- Other
     declineDuels   = false,
     quiet          = false,
+    perfBar        = true,
 }
 
 -- On/off options, in the order the options panel shows them.
@@ -115,6 +116,9 @@ ns.options = {
 
     { section = "Other", key = "declineDuels", label = "Decline duel requests",
       tip = "Turns down duel requests for you." },
+    { section = "Other", key = "perfBar", label = "Performance line on screen",
+      tip = "Shows your frame rate and the CPU time and memory your addons use. Hover it for more, including "
+        .. "your graphics card. Drag it to move it." },
     { section = "Other", key = "quiet", label = "Fewer chat messages",
       tip = "Hides routine messages such as junk sold or repairs. Warnings still show." },
 }
@@ -163,6 +167,11 @@ function ns.Num(n)
     n = math.floor((n or 0) + 0.5)
     if BreakUpLargeNumbers then return BreakUpLargeNumbers(n) end
     return tostring(n)
+end
+
+function ns.Version()
+    local Get = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+    return Get and Get(ADDON, "Version") or "?"
 end
 
 function ns.Duration(seconds)

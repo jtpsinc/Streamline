@@ -242,7 +242,17 @@ local ROWS = {
     { "Damage taken",      function() return Damage(session, "damageTaken") end,
                            function() return Damage(life, "damageTaken") end },
 
-    { header = "What Streamline did for you", newColumn = true },
+    -- Right now only, so the all-time column stays empty (except the card's name, which is long).
+    { header = "Performance (right now)", newColumn = true },
+    { "Frames per second", ns.Perf.FrameRate, Blank },
+    { "Time per frame (game)", ns.Perf.GameTime, Blank },
+    { "CPU: all addons",   ns.Perf.AddonsCPU, Blank },
+    { "CPU: Streamline",   ns.Perf.OwnCPU, Blank },
+    { "Memory: all addons", ns.Perf.AddonsMemory, Blank },
+    { "Memory: Streamline", ns.Perf.OwnMemory, Blank },
+    { "Graphics card",     Blank, ns.Perf.Card },
+
+    { header = "What Streamline did for you" },
     { "Quests accepted",   function() return Num(session.autoAccepted) end,
                            function() return Num(Get(life, "autoAccepted")) end },
     { "Quests turned in",  function() return Num(session.autoTurnedIn) end,
@@ -277,16 +287,6 @@ local ROWS = {
                            function() return Num(Get(life, "duelsDeclined")) end },
     { "Clicks saved (estimate)", function() return Num(ClicksSaved(session)) end,
                            function() return Num(ClicksSaved(life)) end },
-
-    -- Right now only, so the all-time column stays empty (except the card's name, which is long).
-    { header = "Performance (right now)" },
-    { "Frames per second", ns.Perf.FrameRate, Blank },
-    { "Time per frame (game)", ns.Perf.GameTime, Blank },
-    { "CPU: all addons",   ns.Perf.AddonsCPU, Blank },
-    { "CPU: Streamline",   ns.Perf.OwnCPU, Blank },
-    { "Memory: all addons", ns.Perf.AddonsMemory, Blank },
-    { "Memory: Streamline", ns.Perf.OwnMemory, Blank },
-    { "Graphics card",     Blank, ns.Perf.Card },
 }
 
 ---------------------------------------------------------------------------
@@ -295,11 +295,17 @@ local ROWS = {
 local window, cells, footer
 local ROW_H, WIDTH = 17, 400 -- WIDTH is one half of the window
 
+-- One number that fails shows "error" instead of leaving every line after it empty.
+local function Value(fn)
+    local ok, text = pcall(fn)
+    return ok and text or "error"
+end
+
 local function Refresh()
     if not window then return end
     for _, cell in ipairs(cells) do
-        cell.session:SetText(cell.row[2]())
-        cell.life:SetText(cell.row[3]())
+        cell.session:SetText(Value(cell.row[2]))
+        cell.life:SetText(Value(cell.row[3]))
     end
     footer:SetText(("All time = this character since %s. Drag to move this window."):format(
         life and life.since or "today"))
@@ -340,7 +346,7 @@ local function BuildWindow()
 
     local title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     title:SetPoint("TOP", 0, -5)
-    title:SetText("Streamline Stats")
+    title:SetText("Streamline Stats " .. ns.Version())
 
     for half = 1, 2 do
         local colSession = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -387,6 +393,7 @@ end
 
 function ns.ToggleStats()
     if not window then BuildWindow() end
+    ns.statsOpened = true
     if window:IsShown() then window:Hide() else window:Show() end
 end
 

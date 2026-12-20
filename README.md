@@ -93,6 +93,8 @@ and **all time** for the character you're on:
   all your addons and by Streamline (with their share of the game's time), memory used by all your addons
   and by Streamline, and your graphics card's name. The game does not share total CPU, graphics card or
   memory use with addons; for those, press Windows+G and open the Performance widget.
+  A small line on screen shows the main numbers all the time: hover it for the rest, drag it to move it,
+  or turn it off with **Performance line on screen** in the options.
 - **What Streamline did for you:** quests it accepted and turned in, dialog clicks it skipped, junk sold
   and the gold it brought in, repair costs (your gold and guild gold), items fast-looted, loot advice
   given, upgrades spotted, items restocked and their cost, rares and treasures spotted, gold collected
