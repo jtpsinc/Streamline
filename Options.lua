@@ -40,7 +40,7 @@ local function Build()
             local header = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
             header:SetPoint("TOPLEFT", 16, y - 6)
             header:SetText(opt.section)
-            y = y - 26
+            y = y - 24
         end
 
         local cb = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
@@ -61,7 +61,7 @@ local function Build()
         cb:SetScript("OnLeave", GameTooltip_Hide)
 
         checks[#checks + 1] = cb
-        y = y - 26
+        y = y - 24
     end
 
     local statsButton = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")

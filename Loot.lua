@@ -1,0 +1,224 @@
+-- Streamline: loot advice. When you loot something, says in chat whether to EQUIP, KEEP,
+-- AUCTION, SELL or DROP it. It only advises: it never deletes or moves anything.
+--
+-- This file loads before Inventory.lua on purpose, so it reads the loot window before
+-- "Faster auto-loot" empties it.
+local _, ns = ...
+
+local GetItemInfo   = ns.GetItemInfo
+local IsEquippable  = (C_Item and C_Item.IsEquippableItem) or IsEquippableItem
+local ItemLevelOf   = (C_Item and C_Item.GetDetailedItemLevelInfo) or GetDetailedItemLevelInfo
+local CanUse        = C_PlayerInfo and C_PlayerInfo.CanUseItem
+local GetItemInfoInstant = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+
+local POOR, COMMON, UNCOMMON = 0, 1, 2
+local BIND_ON_PICKUP, BIND_ON_EQUIP = 1, 2
+local CLASS = { CONSUMABLE = 0, CONTAINER = 1, WEAPON = 2, ARMOR = 4, REAGENT = 5, PROJECTILE = 6,
+                TRADEGOODS = 7, RECIPE = 9, QUIVER = 11, QUEST = 12 }
+
+-- Some game versions have a separate ranged slot (18); others put ranged weapons in slot 16.
+local HAS_RANGED_SLOT = pcall(GetInventorySlotInfo, "RANGEDSLOT")
+local RANGED = HAS_RANGED_SLOT and { 18 } or { 16 }
+
+-- Which equipment slot(s) each kind of item goes in.
+local SLOTS = {
+    INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_BODY = { 4 },
+    INVTYPE_CHEST = { 5 }, INVTYPE_ROBE = { 5 }, INVTYPE_WAIST = { 6 }, INVTYPE_LEGS = { 7 },
+    INVTYPE_FEET = { 8 }, INVTYPE_WRIST = { 9 }, INVTYPE_HAND = { 10 }, INVTYPE_FINGER = { 11, 12 },
+    INVTYPE_TRINKET = { 13, 14 }, INVTYPE_CLOAK = { 15 }, INVTYPE_WEAPON = { 16, 17 },
+    INVTYPE_2HWEAPON = { 16 }, INVTYPE_WEAPONMAINHAND = { 16 }, INVTYPE_WEAPONOFFHAND = { 17 },
+    INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 }, INVTYPE_RANGED = RANGED,
+    INVTYPE_RANGEDRIGHT = RANGED, INVTYPE_THROWN = RANGED, INVTYPE_RELIC = RANGED,
+    INVTYPE_TABARD = { 19 },
+}
+
+local VERDICT_COLOR = {
+    EQUIP = "|cff00ff66", KEEP = "|cff66ccff", AUCTION = "|cffcc99ff", SELL = "|cffffd200", DROP = "|cffff7744",
+}
+
+local function ItemLevel(link)
+    if not link then return 0 end
+    local ilvl = ItemLevelOf and ItemLevelOf(link)
+    if not ilvl then ilvl = select(4, GetItemInfo(link)) end
+    return ilvl or 0
+end
+
+-- The equipped item this would replace: the weaker one when there are two slots (rings, trinkets...).
+local function EquippedToCompare(equipLoc)
+    local slots = SLOTS[equipLoc]
+    if not slots then return nil, nil end
+    local weakestLink, weakestLevel
+    for _, slot in ipairs(slots) do
+        local link = GetInventoryItemLink("player", slot)
+        local level = link and ItemLevel(link) or 0
+        if not weakestLevel or level < weakestLevel then
+            weakestLink, weakestLevel = link, level
+        end
+    end
+    return weakestLink, weakestLevel or 0
+end
+
+-- Free slots in the player's smallest equipped bag, for comparing bag drops.
+local function SmallestBagSize()
+    local smallest
+    local getSlots = (C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots
+    for bag = 1, (ns.NUM_BAGS or 4) do
+        local size = getSlots(bag) or 0
+        if not smallest or size < smallest then smallest = size end
+    end
+    return smallest or 0
+end
+
+-- Decide what to do with one item. Returns verdict, reason.
+function ns.AdviseItem(link, isQuestItem)
+    local name, _, quality, _, minLevel, _, _, _, equipLoc, _, sellPrice, classID, _, bindType = GetItemInfo(link)
+    if not name then return nil end -- item data not loaded yet
+    local itemID = GetItemInfoInstant and GetItemInfoInstant(link)
+    sellPrice = sellPrice or 0
+    local myLevel = UnitLevel("player")
+    local bagsTight = ns.FreeSlots and ns.FreeSlots() <= (ns.db.bagWarnAt or 3)
+    local tradeable = bindType ~= BIND_ON_PICKUP and (quality or 0) >= UNCOMMON
+
+    if isQuestItem or classID == CLASS.QUEST then
+        return "KEEP", "quest item"
+    end
+
+    -- Gray gear still goes through the upgrade check below (it can help a brand-new character).
+    if quality == POOR and not (equipLoc and SLOTS[equipLoc]) then
+        if bagsTight then return "DROP", "gray junk and your bags are nearly full (" .. ns.Money(sellPrice) .. " each)" end
+        return "SELL", "gray junk, sells automatically at a vendor (" .. ns.Money(sellPrice) .. " each)"
+    end
+
+    if classID == CLASS.CONTAINER then
+        return "KEEP", ("a bag: equip it if it's bigger than your smallest bag (%d slots), otherwise sell it"):format(
+            SmallestBagSize())
+    end
+    if classID == CLASS.PROJECTILE or classID == CLASS.QUIVER then
+        return "KEEP", "ammo or ammo bag"
+    end
+
+    if equipLoc and SLOTS[equipLoc] and IsEquippable(link) then
+        local usable = true
+        if CanUse and itemID then usable = CanUse(itemID) and true or false end
+        local tooLow = minLevel and minLevel > myLevel
+
+        local current, currentLevel = EquippedToCompare(equipLoc)
+        local newLevel = ItemLevel(link)
+        local isUpgrade = newLevel > currentLevel
+
+        if usable and isUpgrade then
+            local vs = current and ("item level %d vs %d on your %s"):format(newLevel, currentLevel, current)
+                or ("item level %d, and that slot is empty"):format(newLevel)
+            if tooLow then
+                return "KEEP", ("upgrade once you reach level %d (%s)"):format(minLevel, vs)
+            end
+            ns.Count("upgradesFound")
+            return "EQUIP", "upgrade by item level: " .. vs .. ". Check the stats suit you"
+        end
+
+        local why = not usable and "you can't use it" or "not an upgrade"
+        if tradeable and bindType == BIND_ON_EQUIP then
+            return "AUCTION", why .. ", but it's Bind on Equip, so other players may buy it"
+        end
+        if bagsTight then
+            return "SELL", why .. "; sell it or drop it if you need the space (" .. ns.Money(sellPrice) .. ")"
+        end
+        return "SELL", why .. " (" .. ns.Money(sellPrice) .. ")"
+    end
+
+    if classID == CLASS.CONSUMABLE then
+        return "KEEP", "food, potion or other consumable"
+    end
+    if classID == CLASS.TRADEGOODS or classID == CLASS.REAGENT then
+        return "KEEP", "crafting material for professions or the auction house"
+    end
+    if classID == CLASS.RECIPE then
+        return tradeable and "AUCTION" or "KEEP", "recipe: learn it if it's for your profession"
+    end
+
+    if sellPrice == 0 then
+        return "KEEP", "can't be sold to vendors, so it may be needed for something"
+    end
+    if tradeable then
+        return "AUCTION", "uncommon or better, may sell well to other players"
+    end
+    if bagsTight then
+        return "DROP", "low value and your bags are nearly full (" .. ns.Money(sellPrice) .. ")"
+    end
+    return "SELL", "vendor item (" .. ns.Money(sellPrice) .. ")"
+end
+
+---------------------------------------------------------------------------
+-- When bags are full: point out the cheapest thing you could drop.
+---------------------------------------------------------------------------
+local function CheapestInBags()
+    local bestLink, bestValue, bestQuality
+    for bag = 0, (ns.NUM_BAGS or 4) do
+        local getSlots = (C_Container and C_Container.GetContainerNumSlots) or GetContainerNumSlots
+        for slot = 1, (getSlots(bag) or 0) do
+            local link, quality, count, noValue = ns.ItemAt(bag, slot)
+            if link and not noValue then
+                local _, _, q, _, _, _, _, _, _, _, price, classID = GetItemInfo(link)
+                quality = (quality and quality >= 0) and quality or q
+                local value = (price or 0) * (count or 1)
+                -- Only gray or white vendor items: never suggest dropping quest items or gear.
+                if price and price > 0 and classID ~= CLASS.QUEST and (quality == POOR or quality == COMMON) then
+                    -- Prefer gray items, then the lowest value.
+                    local better = not bestLink
+                        or (quality == POOR and bestQuality ~= POOR)
+                        or (quality == bestQuality and value < bestValue)
+                    if better then bestLink, bestValue, bestQuality = link, value, quality end
+                end
+            end
+        end
+    end
+    return bestLink, bestValue
+end
+
+---------------------------------------------------------------------------
+-- Reading the loot window
+---------------------------------------------------------------------------
+local adviceGiven = false
+
+ns.On("LOOT_READY", function()
+    if adviceGiven or not ns.db.lootAdvice then return end
+    adviceGiven = true
+
+    local grays, grayValue, needsRoom = 0, 0, false
+    for i = 1, GetNumLootItems() do
+        local link = GetLootSlotLink(i)
+        local slotType = GetLootSlotType and GetLootSlotType(i)
+        local isItem = link and (not slotType or slotType == (Enum and Enum.LootSlotType and Enum.LootSlotType.Item or 1))
+        if isItem then
+            local _, _, quantity, _, quality, locked, isQuestItem = GetLootSlotInfo(i)
+            local verdict, reason = ns.AdviseItem(link, isQuestItem)
+            if quality == POOR and not ns.db.lootAdviceJunk and verdict ~= "DROP" and verdict ~= "EQUIP" then
+                grays = grays + 1
+                grayValue = grayValue + ns.SellPrice(link) * (quantity or 1)
+            elseif verdict then
+                ns.Print(("%s%s|r %s%s - %s"):format(VERDICT_COLOR[verdict] or "", verdict, link,
+                    (quantity or 1) > 1 and (" x" .. quantity) or "", reason), true)
+                ns.Count("lootAdvised")
+                if verdict == "EQUIP" or verdict == "KEEP" or verdict == "AUCTION" then needsRoom = true end
+            end
+        end
+    end
+
+    if grays > 0 then
+        ns.Print(("%d gray junk item%s (%s), sells automatically at a vendor."):format(
+            grays, grays == 1 and "" or "s", ns.Money(grayValue)))
+    end
+
+    if needsRoom and ns.FreeSlots and ns.FreeSlots() == 0 then
+        local link, value = CheapestInBags()
+        if link then
+            ns.Notice("Bags full!")
+            ns.Print(("To make room you could drop %s (%s), the cheapest thing in your bags. "
+                .. "Streamline won't delete anything for you."):format(link, ns.Money(value)), true)
+        else
+            ns.Notice("Bags full! Nothing cheap to drop; consider visiting a vendor.")
+        end
+    end
+end)
+
+ns.On("LOOT_CLOSED", function() adviceGiven = false end)

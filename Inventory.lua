@@ -21,6 +21,9 @@ local function ItemAt(bag, slot)
     end
 end
 
+ns.ItemAt = ItemAt
+ns.NUM_BAGS = NUM_BAGS
+
 -- Free slots in regular bags (not quivers, soul bags or other special bags).
 function ns.FreeSlots()
     local free = 0

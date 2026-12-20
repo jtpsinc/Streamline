@@ -20,6 +20,9 @@ ns.defaults = {
     fastLoot       = true,
     bagWarn        = true,
     bagWarnAt      = 3,
+    -- Loot
+    lootAdvice     = true,
+    lootAdviceJunk = false,
     -- Other
     declineDuels   = false,
     quiet          = false,
@@ -50,6 +53,13 @@ ns.options = {
       tip = "Grabs all loot instantly when auto-loot is on, instead of waiting for the loot window." },
     { section = "Inventory", key = "bagWarn", label = "Warn when bags are nearly full",
       tip = "Warns once when your free bag slots drop to the limit (3 by default, change it with /sl bagwarn <number>)." },
+
+    { section = "Loot", key = "lootAdvice", label = "Advise whether to equip, keep, sell or drop loot",
+      tip = "When you loot something, says in chat what to do with it: EQUIP (an upgrade by item level), "
+        .. "KEEP, AUCTION, SELL or DROP. If your bags are full, points out the cheapest thing you could drop. "
+        .. "It only advises and never deletes anything." },
+    { section = "Loot", key = "lootAdviceJunk", label = "Include gray junk in loot advice",
+      tip = "Gives a line for every gray item too. Off, gray items are summed up in one line." },
 
     { section = "Other", key = "declineDuels", label = "Decline duel requests",
       tip = "Turns down duel requests for you." },

@@ -1,7 +1,7 @@
 # Streamline
 
 A World of Warcraft: Forever addon (interface 16001) that cuts out the tedious clicking around questing
-and inventory, and tracks your play stats. It only does things a player would click anyway. It never moves your character, fights,
+and inventory, tells you which loot to keep or drop, and tracks your play stats. It only does things a player would click anyway. It never moves your character, fights,
 or plays the game for you.
 
 **Hold Shift** while talking to an NPC or opening a vendor to pause Streamline for that moment, for
@@ -29,6 +29,23 @@ example to read a quest's story text.
 | Full-bag warning | Yes | Warns once when you're down to 3 free slots (adjustable). |
 | Bag sort | Command | `/sl sort` uses the game's own bag sort. |
 
+### Loot advice
+When you loot an enemy (or a chest), Streamline says in chat what to do with each item:
+
+| Advice | When |
+|---|---|
+| **EQUIP** | Gear you can use with a higher item level than what you're wearing in that slot (or the slot is empty). For rings, trinkets and one-handers it compares against the weaker of your two. |
+| **KEEP** | Quest items, consumables, crafting materials, recipes, ammo, bags, items vendors won't buy, and upgrades you're not high enough level for yet. |
+| **AUCTION** | Uncommon (green) or better items that aren't an upgrade but are Bind on Equip, so other players may buy them. |
+| **SELL** | Gear that isn't an upgrade or that you can't use, and plain vendor items. Gray junk is summed up in one line and sold automatically. |
+| **DROP** | Gray junk or low-value items when your bags are nearly full. |
+
+If your bags are full and you've looted something worth keeping, it points out the cheapest gray or white
+item in your bags that you could drop. **It only advises: it never deletes or moves anything.**
+
+Upgrades are judged by item level, which is a good rule of thumb while leveling but doesn't know which
+stats suit your class or spec, so check the tooltip before swapping.
+
 ### Stats
 Type `/sl stats` (or click **Open stats window** in the options) for a window showing **this session**
 and **all time** for the character you're on:
@@ -36,8 +53,8 @@ and **all time** for the character you're on:
 - **Your play:** time played, experience gained, experience per hour, time to next level, levels gained,
   gold earned and spent, net gold per hour, quests completed, quests per hour, kills and deaths.
 - **What Streamline did for you:** quests it accepted and turned in, dialog clicks it skipped, junk sold
-  and the gold it brought in, repair costs (your gold and guild gold), items fast-looted, duels declined,
-  and an estimate of clicks saved.
+  and the gold it brought in, repair costs (your gold and guild gold), items fast-looted, loot advice
+  given, upgrades spotted, duels declined, and an estimate of clicks saved.
 
 A session starts when you log in or `/reload`; `/sl stats session` starts a fresh one, for example at the
 start of a farming run. Stats stay on your PC (in the game's `WTF` folder) and are never sent anywhere.
