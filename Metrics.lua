@@ -1,4 +1,4 @@
--- Streamline: stats. Tracks your play (XP, gold, quests, kills) and what Streamline
+-- Streamline: stats. Tracks your play (XP, gold, quests, kills, combat) and what Streamline
 -- did for you, for this session and for the character's whole history.
 -- Everything stays on your PC in WTF\...\SavedVariables\Streamline.lua; nothing is sent anywhere.
 local _, ns = ...
@@ -96,7 +96,10 @@ do
 end
 
 ns.On("CHAT_MSG_COMBAT_XP_GAIN", function(_, msg)
-    if msg and msg:find(killPattern) then ns.Count("kills") end
+    if msg and msg:find(killPattern) then
+        ns.Count("kills")
+        ns.Count("attackKills") -- kills since attacks were first counted (1.5.0), for attacks per kill
+    end
 end)
 
 ---------------------------------------------------------------------------
@@ -141,6 +144,38 @@ local function ClicksSaved(t)
         + Get(t, "junkSold") + Get(t, "repairs")
 end
 
+local function AttacksPerKill(t)
+    local kills = Get(t, "attackKills")
+    return kills > 0 and ("%.1f"):format(Get(t, "attacks") / kills) or "-"
+end
+
+local function AverageFight(t)
+    local fights = Get(t, "fights")
+    return fights > 0 and ("%ds"):format(Get(t, "fightTime") / fights + 0.5) or "-"
+end
+
+-- Damage numbers come from the game's damage meter; say so when it's off instead of showing 0.
+local function Damage(t, key)
+    local amount = Get(t, key)
+    if amount == 0 and ns.MeterOff and ns.MeterOff() then return "meter off" end
+    return Num(amount)
+end
+
+local function DamagePerSecond(t)
+    local seconds = Get(t, "meterTime")
+    return seconds > 0 and ("%.1f"):format(Get(t, "damageDone") / seconds) or "-"
+end
+
+local function TimePerQuest(t, seconds)
+    local done = Get(t, "questsDone")
+    return done > 0 and Time(seconds / done) or "-"
+end
+
+local function CurrentQuest()
+    local left = ns.CurrentQuestTimeLeft and ns.CurrentQuestTimeLeft()
+    return left and ("about " .. ns.Duration(left)) or "-"
+end
+
 local function TimeToLevel()
     local max = UnitXPMax("player")
     if not max or max == 0 then return "Max level" end
@@ -150,7 +185,8 @@ local function TimeToLevel()
 end
 
 ---------------------------------------------------------------------------
--- What the window shows. Each row: label, then a function per column.
+-- What the window shows. Each row: label, then a function for this session and one for all time.
+-- A header with newColumn starts the right half of the window.
 ---------------------------------------------------------------------------
 local function LifeTime() return Get(life, "timePlayed") + Elapsed() end
 
@@ -180,12 +216,32 @@ local ROWS = {
                            function() return Num(Get(life, "questsDone")) end },
     { "Quests / hour",     function() local r = PerHour(session.questsDone, Elapsed()); return r and ("%.1f"):format(r) or "-" end,
                            function() local r = PerHour(Get(life, "questsDone"), LifeTime()); return r and ("%.1f"):format(r) or "-" end },
+    { "Average time per quest", function() return TimePerQuest(session, Elapsed()) end,
+                           function() return TimePerQuest(life, LifeTime()) end },
+    { "Current quest: time left", CurrentQuest,
+                           function() return "" end },
     { "Kills (that gave XP)", function() return Num(session.kills) end,
                            function() return Num(Get(life, "kills")) end },
     { "Deaths",            function() return Num(session.deaths) end,
                            function() return Num(Get(life, "deaths")) end },
 
-    { header = "What Streamline did for you" },
+    { header = "Combat" },
+    { "Attacks used",      function() return Num(session.attacks) end,
+                           function() return Num(Get(life, "attacks")) end },
+    { "Attacks per kill",  function() return AttacksPerKill(session) end,
+                           function() return AttacksPerKill(life) end },
+    { "Fights",            function() return Num(session.fights) end,
+                           function() return Num(Get(life, "fights")) end },
+    { "Average fight",     function() return AverageFight(session) end,
+                           function() return AverageFight(life) end },
+    { "Damage done",       function() return Damage(session, "damageDone") end,
+                           function() return Damage(life, "damageDone") end },
+    { "Damage per second", function() return DamagePerSecond(session) end,
+                           function() return DamagePerSecond(life) end },
+    { "Damage taken",      function() return Damage(session, "damageTaken") end,
+                           function() return Damage(life, "damageTaken") end },
+
+    { header = "What Streamline did for you", newColumn = true },
     { "Quests accepted",   function() return Num(session.autoAccepted) end,
                            function() return Num(Get(life, "autoAccepted")) end },
     { "Quests turned in",  function() return Num(session.autoTurnedIn) end,
@@ -226,7 +282,7 @@ local ROWS = {
 -- The stats window
 ---------------------------------------------------------------------------
 local window, cells, footer
-local ROW_H, WIDTH = 17, 420
+local ROW_H, WIDTH = 17, 400 -- WIDTH is one half of the window
 
 local function Refresh()
     if not window then return end
@@ -249,7 +305,13 @@ local function BuildWindow()
         close:SetPoint("TOPRIGHT", 2, 2)
     end
     window = f
-    f:SetSize(WIDTH, 92 + #ROWS * ROW_H)
+    local rows, most = 0, 0
+    for _, row in ipairs(ROWS) do
+        if row.newColumn then rows = 0 end
+        rows = rows + 1
+        most = math.max(most, rows)
+    end
+    f:SetSize(WIDTH * 2, 92 + most * ROW_H)
     f:SetFrameStrata("DIALOG")
     f:SetClampedToScreen(true)
     f:SetMovable(true)
@@ -269,28 +331,31 @@ local function BuildWindow()
     title:SetPoint("TOP", 0, -5)
     title:SetText("Streamline Stats")
 
-    local colSession = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    colSession:SetPoint("TOPRIGHT", -130, -32)
-    colSession:SetText("This session")
-    local colLife = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    colLife:SetPoint("TOPRIGHT", -18, -32)
-    colLife:SetText("All time")
+    for half = 1, 2 do
+        local colSession = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        colSession:SetPoint("TOPRIGHT", f, "TOPLEFT", half * WIDTH - 130, -32)
+        colSession:SetText("This session")
+        local colLife = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        colLife:SetPoint("TOPRIGHT", f, "TOPLEFT", half * WIDTH - 18, -32)
+        colLife:SetText("All time")
+    end
 
     cells = {}
-    local y = -50
+    local x, y = 0, -50
     for _, row in ipairs(ROWS) do
+        if row.newColumn then x, y = WIDTH, -50 end
         if row.header then
             local h = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-            h:SetPoint("TOPLEFT", 16, y - 4)
+            h:SetPoint("TOPLEFT", x + 16, y - 4)
             h:SetText(row.header)
         else
             local label = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            label:SetPoint("TOPLEFT", 24, y)
+            label:SetPoint("TOPLEFT", x + 24, y)
             label:SetText(row[1])
             local s = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            s:SetPoint("TOPRIGHT", -130, y)
+            s:SetPoint("TOPRIGHT", f, "TOPLEFT", x + WIDTH - 130, y)
             local l = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            l:SetPoint("TOPRIGHT", -18, y)
+            l:SetPoint("TOPRIGHT", f, "TOPLEFT", x + WIDTH - 18, y)
             cells[#cells + 1] = { row = row, session = s, life = l }
         end
         y = y - ROW_H
@@ -298,7 +363,7 @@ local function BuildWindow()
 
     footer = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     footer:SetPoint("BOTTOM", 0, 12)
-    footer:SetWidth(WIDTH - 30)
+    footer:SetWidth(WIDTH * 2 - 30)
 
     local elapsed = 0
     f:SetScript("OnUpdate", function(_, dt)

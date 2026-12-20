@@ -15,6 +15,7 @@ ns.defaults = {
     bestReward     = true,
     questItemButton = true,
     groupFinder    = true,
+    questTimer     = true,
     -- Inventory
     sellJunk       = true,
     autoRepair     = true,
@@ -62,6 +63,9 @@ ns.options = {
     { section = "Questing", key = "groupFinder", label = "Spot chat about your quests",
       tip = "When someone in a chat channel (General, Looking for Group...) mentions a quest you have, "
         .. "shows their message with a link to whisper them, so you can team up." },
+    { section = "Questing", key = "questTimer", label = "Quest time-left bar",
+      tip = "Times how long each step of a quest takes you and shows about how long the rest will take. "
+        .. "The bar appears when you make progress. /sl quests shows the estimate for every quest." },
 
     { section = "Inventory", key = "sellJunk", label = "Sell gray junk at vendors",
       tip = "Sells all gray (poor quality) items when you open a vendor." },
@@ -159,6 +163,13 @@ function ns.Num(n)
     n = math.floor((n or 0) + 0.5)
     if BreakUpLargeNumbers then return BreakUpLargeNumbers(n) end
     return tostring(n)
+end
+
+function ns.Duration(seconds)
+    seconds = math.floor(seconds)
+    local h, m = math.floor(seconds / 3600), math.floor(seconds % 3600 / 60)
+    if h > 0 then return ("%dh %dm"):format(h, m) end
+    return ("%dm"):format(math.max(m, 1))
 end
 
 function ns.Ago(t)
@@ -319,7 +330,8 @@ local function Help()
         "/sl alts  - gold and levels of all your characters on this realm",
         "/sl alts forget <name>  - stop tracking a character",
         "/sl move  - unlock or lock the quest item button so you can drag it",
-        "/sl quests  - your quests by zone with their experience and gold",
+        "/sl quests  - your quests by zone with their experience and gold, and about how long each will take",
+        "/sl attacks  - attacks, fights and damage this session",
         "/sl goal 30  /  /sl goal gold 100  /  /sl goal clear  - session goal bar",
         "/sl way 45.2 67.8 [note]  /  /sl way clear  - waypoint arrow",
         "/sl note Name text  /  /sl unnote Name  /  /sl notes  - player notes ('target' works as a name)",
@@ -366,6 +378,8 @@ SlashCmdList.STREAMLINE = function(msg)
         ns.ToggleMover()
     elseif cmd == "quests" or cmd == "q" then
         ns.QuestsCommand()
+    elseif cmd == "attacks" or cmd == "combat" then
+        ns.AttacksCommand()
     elseif cmd == "goal" then
         ns.GoalCommand(rest)
     elseif cmd == "way" or cmd == "waypoint" then

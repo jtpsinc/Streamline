@@ -18,12 +18,7 @@ local function LevelNow()
     return UnitLevel("player") + frac
 end
 
-local function Duration(seconds)
-    seconds = math.floor(seconds)
-    local h, m = math.floor(seconds / 3600), math.floor(seconds % 3600 / 60)
-    if h > 0 then return ("%dh %dm"):format(h, m) end
-    return ("%dm"):format(math.max(m, 1))
-end
+local Duration = ns.Duration
 
 -- Returns progress (0..1), label, and an estimate string.
 local function Progress(goal)

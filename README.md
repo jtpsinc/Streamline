@@ -22,6 +22,7 @@ example to read a quest's story text.
 | Quest item button | Yes | A button appears for quest items you can use ("use the totem near the camp"), so you don't dig through bags. Bind keys in **Key Bindings > AddOns > Streamline**; move it with `/sl move`. It can't change mid-fight, so it updates after combat. |
 | Group quest finder | Yes | When someone in a chat channel mentions a quest you have, shows their message with a **[Whisper]** link so you can team up. |
 | Quest list | Command | `/sl quests` lists your quests by zone, best experience first, with level colors, rewards and which are ready to turn in. |
+| Quest time left | Yes | Times how long each step of a quest takes you, then shows a bar with about how long the rest will take. `/sl quests` shows it for every quest with an estimate. It needs a few steps of progress first, and does not include travel. Drag the bar to move it. |
 | Session goals | Command | `/sl goal 30` (level) or `/sl goal gold 100` shows a progress bar with an estimated time at your current pace. `/sl goal clear` removes it. Drag the bar to move it. |
 
 ### Inventory
@@ -62,8 +63,8 @@ stats suit your class or spec, so check the tooltip before swapping.
 | Rare alert | Yes | Big on-screen message and a sound when a rare or rare-elite enemy shows up on a nameplate, as your target or under your mouse, or when a rare or treasure appears on your minimap. Each alerts once per 5 minutes. Turn on enemy nameplates (default key **V**) to catch more. |
 | Buff and pet reminder | Yes | Out of combat, a line near the top of the screen lists long-lasting self-buffs your class knows but doesn't have up (Demon Skin, Arcane Intellect, Power Word: Fortitude...), and reminds warlocks and hunters to summon their pet. |
 
-A death recap was added in 1.3.0 and removed in 1.3.1. A damage meter and a party cooldown tracker were
-considered too. All three need the combat log, which WoW: Forever blocks addons from reading.
+A death recap was added in 1.3.0 and removed in 1.3.1, because it read the combat log, which WoW: Forever
+blocks for addons.
 
 ### Travel
 | Feature | On by default | What happens |
@@ -83,7 +84,11 @@ and **all time** for the character you're on:
 
 - **Your play:** time played, experience gained, experience per hour, time to next level, levels gained,
   gold earned and spent, net gold per hour, quests completed, quests per hour, kills (those that gave
-  experience) and deaths.
+  experience), deaths, average time per quest, and about how long your current quest has left.
+- **Combat:** attacks used, attacks per kill, fights, average fight length, damage done, damage per second
+  and damage taken. Attacks are spells, abilities and wand, bow or gun shots; plain melee swings cannot be
+  counted. Damage comes from the game's own damage meter and updates after each fight. If it says
+  "meter off", type `/console damageMeterEnabled 1`.
 - **What Streamline did for you:** quests it accepted and turned in, dialog clicks it skipped, junk sold
   and the gold it brought in, repair costs (your gold and guild gold), items fast-looted, loot advice
   given, upgrades spotted, items restocked and their cost, rares and treasures spotted, gold collected
@@ -118,7 +123,8 @@ see what it does.
 | `/sl alts` | Gold, level and last update for each of your characters on this realm |
 | `/sl alts forget Name` | Stop tracking a character |
 | `/sl move` | Unlock the quest item button to drag it; type it again to lock |
-| `/sl quests` | Your quests by zone with experience and gold rewards |
+| `/sl quests` | Your quests by zone with experience and gold rewards, and about how long each will take |
+| `/sl attacks` | Attacks by spell, fights and damage this session |
 | `/sl goal 30` / `/sl goal gold 100` / `/sl goal clear` | Set or clear a session goal |
 | `/sl way 45.2 67.8 [note]` / `/sl way clear` | Set or clear the waypoint arrow |
 | `/sl note Name text` / `/sl unnote Name` / `/sl notes` | Write, remove or list player notes (`target` works as a name) |

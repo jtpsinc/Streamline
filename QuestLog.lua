@@ -38,6 +38,7 @@ function ns.QuestsCommand()
                 money = Reward(GetQuestLogRewardMoney, info.questID),
                 done = QL.IsComplete and QL.IsComplete(info.questID),
                 group = (info.suggestedGroup or 0) > 0,
+                id = info.questID,
             })
         end
     end
@@ -47,7 +48,7 @@ function ns.QuestsCommand()
     end
 
     ns.Print("your quests by zone, best experience first:", true)
-    local totalXP = 0
+    local totalXP, totalTime, timed = 0, 0, 0
     for _, z in ipairs(order) do
         table.sort(zones[z], function(a, b) return a.xp > b.xp end)
         DEFAULT_CHAT_FRAME:AddMessage("  |cffffd200" .. z .. "|r")
@@ -56,6 +57,11 @@ function ns.QuestsCommand()
             local rewards = {}
             if q.xp > 0 then rewards[#rewards + 1] = ns.Num(q.xp) .. " xp" end
             if q.money > 0 then rewards[#rewards + 1] = ns.Money(q.money) end
+            local left = not q.done and ns.QuestTimeLeft and ns.QuestTimeLeft(q.id)
+            if left then
+                totalTime, timed = totalTime + left, timed + 1
+                rewards[#rewards + 1] = "|cff66ccffabout " .. ns.Duration(left) .. " left|r"
+            end
             DEFAULT_CHAT_FRAME:AddMessage(("    %s[%d] %s|r%s%s%s"):format(
                 LevelColor(q.level), q.level, q.title,
                 q.group and " (group)" or "",
@@ -65,6 +71,10 @@ function ns.QuestsCommand()
     end
     DEFAULT_CHAT_FRAME:AddMessage(("  %s xp waiting in your quest log. Collapsed zones aren't included."):format(
         ns.Num(totalXP)))
+    if timed > 0 then
+        DEFAULT_CHAT_FRAME:AddMessage(("  About %s of objectives left in the %d quest%s with an estimate, not counting travel."):format(
+            ns.Duration(totalTime), timed, timed == 1 and "" or "s"))
+    end
 end
 
 ---------------------------------------------------------------------------
