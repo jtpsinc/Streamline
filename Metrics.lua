@@ -189,6 +189,7 @@ end
 -- A header with newColumn starts the right half of the window.
 ---------------------------------------------------------------------------
 local function LifeTime() return Get(life, "timePlayed") + Elapsed() end
+local function Blank() return "" end
 
 local ROWS = {
     { header = "Your play" },
@@ -276,6 +277,16 @@ local ROWS = {
                            function() return Num(Get(life, "duelsDeclined")) end },
     { "Clicks saved (estimate)", function() return Num(ClicksSaved(session)) end,
                            function() return Num(ClicksSaved(life)) end },
+
+    -- Right now only, so the all-time column stays empty (except the card's name, which is long).
+    { header = "Performance (right now)" },
+    { "Frames per second", ns.Perf.FrameRate, Blank },
+    { "Time per frame (game)", ns.Perf.GameTime, Blank },
+    { "CPU: all addons",   ns.Perf.AddonsCPU, Blank },
+    { "CPU: Streamline",   ns.Perf.OwnCPU, Blank },
+    { "Memory: all addons", ns.Perf.AddonsMemory, Blank },
+    { "Memory: Streamline", ns.Perf.OwnMemory, Blank },
+    { "Graphics card",     Blank, ns.Perf.Card },
 }
 
 ---------------------------------------------------------------------------

@@ -89,6 +89,10 @@ and **all time** for the character you're on:
   and damage taken. Attacks are spells, abilities and wand, bow or gun shots; plain melee swings cannot be
   counted. Damage comes from the game's own damage meter and updates after each fight. If it says
   "meter off", type `/console damageMeterEnabled 1`.
+- **Performance (right now):** frames per second and the session average, time per frame, CPU time used by
+  all your addons and by Streamline (with their share of the game's time), memory used by all your addons
+  and by Streamline, and your graphics card's name. The game does not share total CPU, graphics card or
+  memory use with addons; for those, press Windows+G and open the Performance widget.
 - **What Streamline did for you:** quests it accepted and turned in, dialog clicks it skipped, junk sold
   and the gold it brought in, repair costs (your gold and guild gold), items fast-looted, loot advice
   given, upgrades spotted, items restocked and their cost, rares and treasures spotted, gold collected
@@ -125,6 +129,7 @@ see what it does.
 | `/sl move` | Unlock the quest item button to drag it; type it again to lock |
 | `/sl quests` | Your quests by zone with experience and gold rewards, and about how long each will take |
 | `/sl attacks` | Attacks by spell, fights and damage this session |
+| `/sl perf` | Frame rate, addon CPU and memory use, and your graphics card |
 | `/sl goal 30` / `/sl goal gold 100` / `/sl goal clear` | Set or clear a session goal |
 | `/sl way 45.2 67.8 [note]` / `/sl way clear` | Set or clear the waypoint arrow |
 | `/sl note Name text` / `/sl unnote Name` / `/sl notes` | Write, remove or list player notes (`target` works as a name) |

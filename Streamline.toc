@@ -1,11 +1,12 @@
 ## Interface: 16001
 ## Title: Streamline
 ## Notes: Quality-of-life helpers for questing, inventory, loot, travel and more, plus play stats. It never plays the game for you.
-## Version: 1.5.0
+## Version: 1.6.0
 ## SavedVariables: StreamlineDB, StreamlineAltsDB, StreamlinePricesDB
 ## SavedVariablesPerCharacter: StreamlineCharDB
 
 Core.lua
+Performance.lua
 Metrics.lua
 Quests.lua
 QuestItem.lua

@@ -332,6 +332,7 @@ local function Help()
         "/sl move  - unlock or lock the quest item button so you can drag it",
         "/sl quests  - your quests by zone with their experience and gold, and about how long each will take",
         "/sl attacks  - attacks, fights and damage this session",
+        "/sl perf  - frame rate, addon CPU and memory use, and your graphics card",
         "/sl goal 30  /  /sl goal gold 100  /  /sl goal clear  - session goal bar",
         "/sl way 45.2 67.8 [note]  /  /sl way clear  - waypoint arrow",
         "/sl note Name text  /  /sl unnote Name  /  /sl notes  - player notes ('target' works as a name)",
@@ -380,6 +381,8 @@ SlashCmdList.STREAMLINE = function(msg)
         ns.QuestsCommand()
     elseif cmd == "attacks" or cmd == "combat" then
         ns.AttacksCommand()
+    elseif cmd == "perf" or cmd == "performance" then
+        ns.PerfCommand()
     elseif cmd == "goal" then
         ns.GoalCommand(rest)
     elseif cmd == "way" or cmd == "waypoint" then
