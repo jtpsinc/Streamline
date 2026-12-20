@@ -28,7 +28,6 @@ ns.defaults = {
     lootAdviceJunk = false,
     -- Alerts
     rareAlert      = true,
-    deathRecap     = true,
     -- Other
     declineDuels   = false,
     quiet          = false,
@@ -79,9 +78,6 @@ ns.options = {
     { section = "Alerts", key = "rareAlert", label = "Alert when a rare or treasure is near",
       tip = "Big on-screen message and a sound when a rare enemy shows up on a nameplate, your target or "
         .. "mouseover, or a rare or treasure appears on your minimap. Each one alerts once per 5 minutes." },
-    { section = "Alerts", key = "deathRecap", label = "Show what killed you",
-      tip = "When you die, shows the last 10 seconds of damage you took in chat: the killing blow and "
-        .. "the biggest hitters. Type /sl recap to see it again." },
 
     { section = "Other", key = "declineDuels", label = "Decline duel requests",
       tip = "Turns down duel requests for you." },
@@ -168,6 +164,7 @@ ns.On("ADDON_LOADED", function(_, name)
     for k, v in pairs(ns.defaults) do
         if StreamlineDB[k] == nil then StreamlineDB[k] = v end
     end
+    StreamlineDB.deathRecap = nil -- option removed in 1.3.1
     ns.db = StreamlineDB
     for _, fn in ipairs(ns.inits) do
         xpcall(fn, geterrorhandler())
@@ -196,7 +193,6 @@ local function Help()
         "/sl alts  - gold and levels of all your characters on this realm",
         "/sl alts forget <name>  - stop tracking a character",
         "/sl move  - unlock or lock the quest item button so you can drag it",
-        "/sl recap  - show your last death recap again",
         "/sl sort  - sort your bags",
         "/sl sell  - sell gray junk (vendor must be open)",
         "/sl bagwarn <number>  - warn at this many free bag slots",
@@ -238,7 +234,7 @@ SlashCmdList.STREAMLINE = function(msg)
     elseif cmd == "move" or cmd == "unlock" or cmd == "lock" then
         ns.ToggleMover()
     elseif cmd == "recap" then
-        ns.ShowRecap()
+        ns.Print("Death recap was removed in 1.3.1: WoW: Forever doesn't let addons read the combat log.", true)
     elseif cmd == "sort" then
         ns.SortBags()
     elseif cmd == "sell" then

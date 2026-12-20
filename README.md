@@ -2,7 +2,7 @@
 
 A World of Warcraft: Forever addon (interface 16001) that cuts out the tedious clicking around questing
 and inventory, tells you which loot to keep or drop, tracks items across your characters, alerts you to
-rares, explains your deaths, and tracks your play stats. It only does things a player would click
+rares, and tracks your play stats. It only does things a player would click
 anyway. It never moves your character, fights, or plays the game for you.
 
 **Hold Shift** while talking to an NPC or opening a vendor to pause Streamline for that moment, for
@@ -54,14 +54,17 @@ stats suit your class or spec, so check the tooltip before swapping.
 | Feature | On by default | What happens |
 |---|---|---|
 | Rare alert | Yes | Big on-screen message and a sound when a rare or rare-elite enemy shows up on a nameplate, as your target or under your mouse, or when a rare or treasure appears on your minimap. Each alerts once per 5 minutes. Turn on enemy nameplates (default key **V**) to catch more. |
-| Death recap | Yes | When you die, shows the last 10 seconds of damage in chat: the killing blow and the biggest hitters. `/sl recap` shows it again. Needs the game to let addons read the combat log. |
+
+A death recap was added in 1.3.0 and removed in 1.3.1: WoW: Forever blocks addons from reading the
+combat log, which a death recap needs.
 
 ### Stats
 Type `/sl stats` (or click **Open stats window** in the options) for a window showing **this session**
 and **all time** for the character you're on:
 
 - **Your play:** time played, experience gained, experience per hour, time to next level, levels gained,
-  gold earned and spent, net gold per hour, quests completed, quests per hour, kills and deaths.
+  gold earned and spent, net gold per hour, quests completed, quests per hour, kills (those that gave
+  experience) and deaths.
 - **What Streamline did for you:** quests it accepted and turned in, dialog clicks it skipped, junk sold
   and the gold it brought in, repair costs (your gold and guild gold), items fast-looted, loot advice
   given, upgrades spotted, items restocked and their cost, rares and treasures spotted, duels declined,
@@ -96,7 +99,6 @@ see what it does.
 | `/sl alts` | Gold, level and last update for each of your characters on this realm |
 | `/sl alts forget Name` | Stop tracking a character |
 | `/sl move` | Unlock the quest item button to drag it; type it again to lock |
-| `/sl recap` | Show your last death recap again |
 | `/sl sort` | Sort your bags |
 | `/sl sell` | Sell gray junk now (a vendor must be open) |
 | `/sl bagwarn 5` | Warn when you have 5 or fewer free bag slots |
@@ -119,6 +121,13 @@ see what it does.
 
 If it shows as "out of date" after a game patch, tick **Load out of date AddOns**, or change the
 `## Interface:` number in `Streamline.toc` to the new version.
+
+## Troubleshooting
+
+If the game says Streamline was **blocked from an action only available to the Blizzard UI**, find out
+which action: type `/console taintLog 1`, `/reload`, do whatever caused it again, then log out. The file
+`World of Warcraft\_forever_\Logs\taint.log` names the blocked function. Please open an issue with it.
+Type `/console taintLog 0` afterwards to stop logging.
 
 ## License
 

@@ -76,8 +76,21 @@ end
 ns.On("PLAYER_ENTERING_WORLD", function()
     if data then return end
     StreamlineAltsDB = StreamlineAltsDB or {}
-    realm, me = GetRealmName(), UnitName("player")
-    if not realm or not me then return end
+    me = UnitName("player")
+    realm = GetRealmName()
+    if not realm or realm == "" then realm = GetNormalizedRealmName and GetNormalizedRealmName() end
+    if not realm or realm == "" then realm = select(2, UnitFullName("player")) end
+    if not realm or realm == "" then realm = "Your realm" end
+    if not me then return end
+    -- 1.3.0 could save characters under a blank realm name; move them over.
+    local blank = StreamlineAltsDB[""]
+    if blank and realm ~= "" then
+        StreamlineAltsDB[realm] = StreamlineAltsDB[realm] or {}
+        for name, c in pairs(blank) do
+            if not StreamlineAltsDB[realm][name] then StreamlineAltsDB[realm][name] = c end
+        end
+        StreamlineAltsDB[""] = nil
+    end
     StreamlineAltsDB[realm] = StreamlineAltsDB[realm] or {}
     data = StreamlineAltsDB[realm][me] or {}
     StreamlineAltsDB[realm][me] = data
@@ -91,7 +104,7 @@ ns.On("BAG_UPDATE_DELAYED", function()
 end)
 ns.On("PLAYER_MONEY", function() Later("bags") end)
 ns.On("PLAYER_LEVEL_UP", function() Later("bags") end)
-ns.On("PLAYER_LOGOUT", ScanBags)
+-- No scan at logout: by then the game has already emptied your bag and gold data.
 ns.On("BANKFRAME_OPENED", function() bankOpen = true; Later("bank") end)
 ns.On("BANKFRAME_CLOSED", function() bankOpen = false end)
 ns.On("PLAYERBANKSLOTS_CHANGED", function() if bankOpen then Later("bank") end end)

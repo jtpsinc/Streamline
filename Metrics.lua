@@ -72,12 +72,26 @@ end)
 ns.On("QUEST_TURNED_IN", function() ns.Count("questsDone") end)
 ns.On("PLAYER_DEAD", function() ns.Count("deaths") end)
 
-local playerGUID
-ns.On("COMBAT_LOG_EVENT_UNFILTERED", function()
-    local _, subevent, _, sourceGUID = CombatLogGetCurrentEventInfo()
-    if subevent ~= "PARTY_KILL" then return end
-    playerGUID = playerGUID or UnitGUID("player")
-    if sourceGUID == playerGUID then ns.Count("kills") end
+-- Kills are counted from the "X dies, you gain N experience" chat message. (WoW: Forever blocks
+-- addons from the combat log, and touching it shows an "only available to the Blizzard UI" error.)
+-- Turn a game format string such as "%s dies, you gain %d experience." into a Lua pattern.
+local function FormatToPattern(fmt)
+    fmt = fmt:gsub("%%%d?%$?([sd])", "\1%1")
+    fmt = fmt:gsub("([%%%(%)%.%+%-%*%?%[%]%^%$])", "%%%1")
+    fmt = fmt:gsub("\1s", ".+")
+    fmt = fmt:gsub("\1d", "%%d+")
+    return fmt
+end
+
+local killPattern
+do
+    local fmt = COMBATLOG_XPGAIN_FIRSTPERSON -- "%s dies, you gain %d experience."
+    local prefix = fmt and fmt:match("^(.-%%d)")
+    killPattern = prefix and ("^" .. FormatToPattern(prefix)) or " dies, "
+end
+
+ns.On("CHAT_MSG_COMBAT_XP_GAIN", function(_, msg)
+    if msg and msg:find(killPattern) then ns.Count("kills") end
 end)
 
 ---------------------------------------------------------------------------
@@ -161,7 +175,7 @@ local ROWS = {
                            function() return Num(Get(life, "questsDone")) end },
     { "Quests / hour",     function() local r = PerHour(session.questsDone, Elapsed()); return r and ("%.1f"):format(r) or "-" end,
                            function() local r = PerHour(Get(life, "questsDone"), LifeTime()); return r and ("%.1f"):format(r) or "-" end },
-    { "Kills",             function() return Num(session.kills) end,
+    { "Kills (that gave XP)", function() return Num(session.kills) end,
                            function() return Num(Get(life, "kills")) end },
     { "Deaths",            function() return Num(session.deaths) end,
                            function() return Num(Get(life, "deaths")) end },
