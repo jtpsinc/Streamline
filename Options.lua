@@ -29,22 +29,27 @@ local function Build()
     sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
     sub:SetWidth(560)
     sub:SetJustifyH("LEFT")
-    sub:SetText("Quality-of-life helpers for questing and inventory. Hold Shift while talking to an NPC "
-        .. "or opening a vendor to pause Streamline for that moment. Type /sl help for commands.")
+    sub:SetText("Quality-of-life helpers for questing, inventory and loot. Hold Shift while talking to an NPC "
+        .. "or opening a vendor to pause Streamline for that moment. Hover an option for details. "
+        .. "Type /sl help for commands.")
 
-    local y = -64
+    -- Two columns so everything fits: sections listed here go on the right, the rest on the left.
+    local RIGHT = { Inventory = true, Alerts = true, Other = true }
+    local colX = { left = 16, right = 320 }
+    local colY = { left = -72, right = -72 }
     local lastSection
     for _, opt in ipairs(ns.options) do
+        local col = RIGHT[opt.section] and "right" or "left"
         if opt.section ~= lastSection then
             lastSection = opt.section
             local header = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-            header:SetPoint("TOPLEFT", 16, y - 6)
+            header:SetPoint("TOPLEFT", colX[col], colY[col] - 6)
             header:SetText(opt.section)
-            y = y - 24
+            colY[col] = colY[col] - 24
         end
 
         local cb = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-        cb:SetPoint("TOPLEFT", 22, y)
+        cb:SetPoint("TOPLEFT", colX[col] + 6, colY[col])
         cb.key, cb.label, cb.tip = opt.key, opt.label, opt.tip
 
         local text = cb.Text or cb.text
@@ -56,25 +61,39 @@ local function Build()
 
         cb:SetScript("OnClick", function(self)
             ns.db[self.key] = self:GetChecked() and true or false
+            ns.FireOptionChanged(self.key)
         end)
         cb:SetScript("OnEnter", ShowTip)
         cb:SetScript("OnLeave", GameTooltip_Hide)
 
         checks[#checks + 1] = cb
-        y = y - 24
+        colY[col] = colY[col] - 24
     end
 
+    local function CloseOptions()
+        -- Close the options window so what we open next isn't hidden behind it.
+        if InCombatLockdown() then return end
+        if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
+        if InterfaceOptionsFrame and InterfaceOptionsFrame:IsShown() then HideUIPanel(InterfaceOptionsFrame) end
+    end
+
+    local buttonY = math.min(colY.left, colY.right) - 14
     local statsButton = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-    statsButton:SetSize(160, 24)
-    statsButton:SetPoint("TOPLEFT", 22, y - 12)
+    statsButton:SetSize(170, 24)
+    statsButton:SetPoint("TOPLEFT", 22, buttonY)
     statsButton:SetText("Open stats window")
     statsButton:SetScript("OnClick", function()
-        -- Close the options window so the stats window isn't hidden behind it.
-        if not InCombatLockdown() then
-            if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
-            if InterfaceOptionsFrame and InterfaceOptionsFrame:IsShown() then HideUIPanel(InterfaceOptionsFrame) end
-        end
+        CloseOptions()
         ns.ToggleStats()
+    end)
+
+    local moveButton = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    moveButton:SetSize(190, 24)
+    moveButton:SetPoint("LEFT", statsButton, "RIGHT", 10, 0)
+    moveButton:SetText("Move quest item button")
+    moveButton:SetScript("OnClick", function()
+        CloseOptions()
+        ns.ToggleMover()
     end)
 
     panel:SetScript("OnShow", ns.RefreshOptions)

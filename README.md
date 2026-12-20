@@ -1,8 +1,9 @@
 # Streamline
 
 A World of Warcraft: Forever addon (interface 16001) that cuts out the tedious clicking around questing
-and inventory, tells you which loot to keep or drop, and tracks your play stats. It only does things a player would click anyway. It never moves your character, fights,
-or plays the game for you.
+and inventory, tells you which loot to keep or drop, tracks items across your characters, alerts you to
+rares, explains your deaths, and tracks your play stats. It only does things a player would click
+anyway. It never moves your character, fights, or plays the game for you.
 
 **Hold Shift** while talking to an NPC or opening a vendor to pause Streamline for that moment, for
 example to read a quest's story text.
@@ -18,6 +19,7 @@ example to read a quest's story text.
 | Ignore gray quests | Yes | Skips quests too low level to be worth much experience. |
 | Quest-done alert | Yes | Message and sound the moment a quest's objectives are done. |
 | Best-value reward | Yes | When you must choose a reward, says which sells for the most. You still choose. |
+| Quest item button | Yes | A button appears for quest items you can use ("use the totem near the camp"), so you don't dig through bags. Bind keys in **Key Bindings > AddOns > Streamline**; move it with `/sl move`. It can't change mid-fight, so it updates after combat. |
 
 ### Inventory
 | Feature | On by default | What happens |
@@ -28,6 +30,8 @@ example to read a quest's story text.
 | Faster auto-loot | Yes | Grabs loot instantly when auto-loot is on. |
 | Full-bag warning | Yes | Warns once when you're down to 3 free slots (adjustable). |
 | Bag sort | Command | `/sl sort` uses the game's own bag sort. |
+| Auto-restock | Yes, once you add items | Tops up items on your restock list whenever a vendor sells them, for example `/sl restock add [Refreshing Spring Water] 20`. Shift-click an item to put its link in chat. The list is per character; it buys only what you can afford. |
+| Alt tracker | Yes | Item tooltips show how many each of your characters has in bags and bank. `/sl alts` lists every character's gold and level. Log in to each character once, and open their bank once, to record them. |
 
 ### Loot advice
 When you loot an enemy (or a chest), Streamline says in chat what to do with each item:
@@ -46,6 +50,12 @@ item in your bags that you could drop. **It only advises: it never deletes or mo
 Upgrades are judged by item level, which is a good rule of thumb while leveling but doesn't know which
 stats suit your class or spec, so check the tooltip before swapping.
 
+### Alerts
+| Feature | On by default | What happens |
+|---|---|---|
+| Rare alert | Yes | Big on-screen message and a sound when a rare or rare-elite enemy shows up on a nameplate, as your target or under your mouse, or when a rare or treasure appears on your minimap. Each alerts once per 5 minutes. Turn on enemy nameplates (default key **V**) to catch more. |
+| Death recap | Yes | When you die, shows the last 10 seconds of damage in chat: the killing blow and the biggest hitters. `/sl recap` shows it again. Needs the game to let addons read the combat log. |
+
 ### Stats
 Type `/sl stats` (or click **Open stats window** in the options) for a window showing **this session**
 and **all time** for the character you're on:
@@ -54,7 +64,8 @@ and **all time** for the character you're on:
   gold earned and spent, net gold per hour, quests completed, quests per hour, kills and deaths.
 - **What Streamline did for you:** quests it accepted and turned in, dialog clicks it skipped, junk sold
   and the gold it brought in, repair costs (your gold and guild gold), items fast-looted, loot advice
-  given, upgrades spotted, duels declined, and an estimate of clicks saved.
+  given, upgrades spotted, items restocked and their cost, rares and treasures spotted, duels declined,
+  and an estimate of clicks saved.
 
 A session starts when you log in or `/reload`; `/sl stats session` starts a fresh one, for example at the
 start of a farming run. Stats stay on your PC (in the game's `WTF` folder) and are never sent anywhere.
@@ -79,6 +90,13 @@ see what it does.
 | `/sl stats` | Show or hide the stats window |
 | `/sl stats session` | Start a fresh stats session (all-time stats are kept) |
 | `/sl stats reset` | Erase this character's all-time stats (asks you to confirm) |
+| `/sl restock add [item] 20` | Keep 20 of an item stocked (item link, name or ID) |
+| `/sl restock remove [item]` | Stop restocking an item |
+| `/sl restock list` | Show your restock list |
+| `/sl alts` | Gold, level and last update for each of your characters on this realm |
+| `/sl alts forget Name` | Stop tracking a character |
+| `/sl move` | Unlock the quest item button to drag it; type it again to lock |
+| `/sl recap` | Show your last death recap again |
 | `/sl sort` | Sort your bags |
 | `/sl sell` | Sell gray junk now (a vendor must be open) |
 | `/sl bagwarn 5` | Warn when you have 5 or fewer free bag slots |

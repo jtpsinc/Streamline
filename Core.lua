@@ -13,6 +13,7 @@ ns.defaults = {
     skipTrivial    = true,
     questDoneAlert = true,
     bestReward     = true,
+    questItemButton = true,
     -- Inventory
     sellJunk       = true,
     autoRepair     = true,
@@ -20,9 +21,14 @@ ns.defaults = {
     fastLoot       = true,
     bagWarn        = true,
     bagWarnAt      = 3,
+    restock        = true,
+    altTooltip     = true,
     -- Loot
     lootAdvice     = true,
     lootAdviceJunk = false,
+    -- Alerts
+    rareAlert      = true,
+    deathRecap     = true,
     -- Other
     declineDuels   = false,
     quiet          = false,
@@ -40,26 +46,42 @@ ns.options = {
       tip = "Doesn't pick up quests that are too low level to give much experience." },
     { section = "Questing", key = "questDoneAlert", label = "Alert when a quest is ready to turn in",
       tip = "Shows a message and plays a sound the moment you finish a quest's objectives." },
-    { section = "Questing", key = "bestReward", label = "Point out the reward worth the most gold",
+    { section = "Questing", key = "bestReward", label = "Point out the most valuable reward",
       tip = "When a quest makes you choose a reward, says which one sells for the most. You still choose." },
+    { section = "Questing", key = "questItemButton", label = "Button for usable quest items",
+      tip = "Shows a button for quest items you can use. Bind a key in Key Bindings > AddOns > Streamline. "
+        .. "Type /sl move to move it. It can't change during combat, so it updates after the fight." },
 
     { section = "Inventory", key = "sellJunk", label = "Sell gray junk at vendors",
       tip = "Sells all gray (poor quality) items when you open a vendor." },
     { section = "Inventory", key = "autoRepair", label = "Repair gear at vendors",
       tip = "Repairs everything when you open a vendor that can repair." },
-    { section = "Inventory", key = "guildRepair", label = "Use guild funds for repairs when allowed",
+    { section = "Inventory", key = "guildRepair", label = "Use guild funds for repairs",
       tip = "Tries guild funds first, then your own gold if the guild can't cover it." },
     { section = "Inventory", key = "fastLoot", label = "Faster auto-loot",
       tip = "Grabs all loot instantly when auto-loot is on, instead of waiting for the loot window." },
     { section = "Inventory", key = "bagWarn", label = "Warn when bags are nearly full",
       tip = "Warns once when your free bag slots drop to the limit (3 by default, change it with /sl bagwarn <number>)." },
+    { section = "Inventory", key = "restock", label = "Restock items at vendors",
+      tip = "Tops up items on your restock list (food, water, ammo, reagents) when a vendor sells them. "
+        .. "Set it up with /sl restock add [item] 20. The list is per character." },
+    { section = "Inventory", key = "altTooltip", label = "Show alts' item counts in tooltips",
+      tip = "Item tooltips show how many of that item each of your characters has in their bags and bank. "
+        .. "Log in to each character once (and open their bank) to record them. /sl alts lists their gold." },
 
-    { section = "Loot", key = "lootAdvice", label = "Advise whether to equip, keep, sell or drop loot",
+    { section = "Loot", key = "lootAdvice", label = "Advise what to do with loot",
       tip = "When you loot something, says in chat what to do with it: EQUIP (an upgrade by item level), "
         .. "KEEP, AUCTION, SELL or DROP. If your bags are full, points out the cheapest thing you could drop. "
         .. "It only advises and never deletes anything." },
     { section = "Loot", key = "lootAdviceJunk", label = "Include gray junk in loot advice",
       tip = "Gives a line for every gray item too. Off, gray items are summed up in one line." },
+
+    { section = "Alerts", key = "rareAlert", label = "Alert when a rare or treasure is near",
+      tip = "Big on-screen message and a sound when a rare enemy shows up on a nameplate, your target or "
+        .. "mouseover, or a rare or treasure appears on your minimap. Each one alerts once per 5 minutes." },
+    { section = "Alerts", key = "deathRecap", label = "Show what killed you",
+      tip = "When you die, shows the last 10 seconds of damage you took in chat: the killing blow and "
+        .. "the biggest hitters. Type /sl recap to see it again." },
 
     { section = "Other", key = "declineDuels", label = "Decline duel requests",
       tip = "Turns down duel requests for you." },
@@ -93,6 +115,19 @@ function ns.Money(copper)
 end
 
 ns.GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+
+-- Let a feature react when its option is switched on or off.
+local optionHooks = {}
+function ns.OnOptionChanged(key, fn)
+    optionHooks[key] = optionHooks[key] or {}
+    table.insert(optionHooks[key], fn)
+end
+
+function ns.FireOptionChanged(key)
+    for _, fn in ipairs(optionHooks[key] or {}) do
+        xpcall(fn, geterrorhandler())
+    end
+end
 
 function ns.SellPrice(link)
     if not link then return 0 end
@@ -156,6 +191,12 @@ local function Help()
         "/sl stats  - show or hide the stats window",
         "/sl stats session  - start a fresh stats session (all-time stats are kept)",
         "/sl stats reset  - erase this character's all-time stats",
+        "/sl restock add [item] 20  - keep 20 of an item stocked (shift-click the item for its link)",
+        "/sl restock remove [item]  /  /sl restock list  - manage your restock list",
+        "/sl alts  - gold and levels of all your characters on this realm",
+        "/sl alts forget <name>  - stop tracking a character",
+        "/sl move  - unlock or lock the quest item button so you can drag it",
+        "/sl recap  - show your last death recap again",
         "/sl sort  - sort your bags",
         "/sl sell  - sell gray junk (vendor must be open)",
         "/sl bagwarn <number>  - warn at this many free bag slots",
@@ -190,6 +231,14 @@ SlashCmdList.STREAMLINE = function(msg)
         Help()
     elseif cmd == "stats" then
         ns.StatsCommand(rest)
+    elseif cmd == "restock" then
+        ns.RestockCommand(rest)
+    elseif cmd == "alts" or cmd == "alt" then
+        ns.AltsCommand(rest)
+    elseif cmd == "move" or cmd == "unlock" or cmd == "lock" then
+        ns.ToggleMover()
+    elseif cmd == "recap" then
+        ns.ShowRecap()
     elseif cmd == "sort" then
         ns.SortBags()
     elseif cmd == "sell" then
@@ -209,12 +258,14 @@ SlashCmdList.STREAMLINE = function(msg)
         if opt then
             ns.db[opt.key] = not ns.db[opt.key]
             ns.Print(("%s: %s"):format(opt.label, ns.db[opt.key] and "ON" or "OFF"), true)
+            ns.FireOptionChanged(opt.key)
             if ns.RefreshOptions then ns.RefreshOptions() end
         else
             ns.Print("Unknown option. Type /sl status to see the option names.", true)
         end
     elseif cmd == "reset" then
         for k, v in pairs(ns.defaults) do ns.db[k] = v end
+        for _, opt in ipairs(ns.options) do ns.FireOptionChanged(opt.key) end
         if ns.RefreshOptions then ns.RefreshOptions() end
         ns.Print("Every option is back to its default.", true)
     else

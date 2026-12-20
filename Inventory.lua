@@ -136,18 +136,23 @@ local function Repair()
     PersonalRepair(cost)
 end
 
+local function RepairThenRestock()
+    Repair()
+    if ns.Restock then ns.Restock() end
+end
+
 ns.On("MERCHANT_SHOW", function()
-    merchantOpen = true
+    merchantOpen, ns.merchantOpen = true, true
     if ns.Paused() then return end
     if ns.db.sellJunk then
-        ns.SellJunk(false, Repair) -- sell first, so the gold helps pay for repairs
+        ns.SellJunk(false, RepairThenRestock) -- sell first, so the gold helps pay for the rest
     else
-        Repair()
+        RepairThenRestock()
     end
 end)
 
 ns.On("MERCHANT_CLOSED", function()
-    merchantOpen = false
+    merchantOpen, ns.merchantOpen = false, false
 end)
 
 ---------------------------------------------------------------------------

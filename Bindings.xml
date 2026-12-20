@@ -1,0 +1,6 @@
+<Bindings>
+    <Binding name="CLICK StreamlineQuestItemButton1:LeftButton" header="STREAMLINE" category="ADDONS">
+    </Binding>
+    <Binding name="CLICK StreamlineQuestItemButton2:LeftButton" category="ADDONS">
+    </Binding>
+</Bindings>
