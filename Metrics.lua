@@ -22,6 +22,11 @@ local function Elapsed()
     return sessionStart and (GetTime() - sessionStart) or 0
 end
 
+-- For other features (session goals): this session's counters and its length in seconds.
+function ns.SessionStats()
+    return session, Elapsed()
+end
+
 local function NewLife()
     return { since = date("%Y-%m-%d") }
 end
@@ -207,6 +212,10 @@ local ROWS = {
                            function() return Gold(Get(life, "restockGold")) end },
     { "Rares & treasures spotted", function() return Num(session.raresSpotted) end,
                            function() return Num(Get(life, "raresSpotted")) end },
+    { "Gold collected from mail", function() return Gold(session.mailGold) end,
+                           function() return Gold(Get(life, "mailGold")) end },
+    { "Flights timed",     function() return Num(session.flights) end,
+                           function() return Num(Get(life, "flights")) end },
     { "Duels declined",    function() return Num(session.duelsDeclined) end,
                            function() return Num(Get(life, "duelsDeclined")) end },
     { "Clicks saved (estimate)", function() return Num(ClicksSaved(session)) end,

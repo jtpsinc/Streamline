@@ -69,6 +69,12 @@ local function SmallestBagSize()
     return smallest or 0
 end
 
+-- ", last seen on the auction house for 1g 20s" when Streamline has recorded a price.
+local function AuctionNote(itemID)
+    local price = ns.db.auctionPrices and ns.AuctionPrice and ns.AuctionPrice(itemID)
+    return price and (", last seen on the auction house for " .. ns.Money(price)) or ""
+end
+
 -- Decide what to do with one item. Returns verdict, reason.
 function ns.AdviseItem(link, isQuestItem)
     local name, _, quality, _, minLevel, _, _, _, equipLoc, _, sellPrice, classID, _, bindType = GetItemInfo(link)
@@ -118,7 +124,7 @@ function ns.AdviseItem(link, isQuestItem)
 
         local why = not usable and "you can't use it" or "not an upgrade"
         if tradeable and bindType == BIND_ON_EQUIP then
-            return "AUCTION", why .. ", but it's Bind on Equip, so other players may buy it"
+            return "AUCTION", why .. ", but it's Bind on Equip, so other players may buy it" .. AuctionNote(itemID)
         end
         if bagsTight then
             return "SELL", why .. "; sell it or drop it if you need the space (" .. ns.Money(sellPrice) .. ")"
@@ -133,14 +139,14 @@ function ns.AdviseItem(link, isQuestItem)
         return "KEEP", "crafting material for professions or the auction house"
     end
     if classID == CLASS.RECIPE then
-        return tradeable and "AUCTION" or "KEEP", "recipe: learn it if it's for your profession"
+        return tradeable and "AUCTION" or "KEEP", "recipe: learn it if it's for your profession" .. AuctionNote(itemID)
     end
 
     if sellPrice == 0 then
         return "KEEP", "can't be sold to vendors, so it may be needed for something"
     end
     if tradeable then
-        return "AUCTION", "uncommon or better, may sell well to other players"
+        return "AUCTION", "uncommon or better, may sell well to other players" .. AuctionNote(itemID)
     end
     if bagsTight then
         return "DROP", "low value and your bags are nearly full (" .. ns.Money(sellPrice) .. ")"

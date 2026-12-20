@@ -1,8 +1,8 @@
 # Streamline
 
 A World of Warcraft: Forever addon (interface 16001) that cuts out the tedious clicking around questing
-and inventory, tells you which loot to keep or drop, tracks items across your characters, alerts you to
-rares, and tracks your play stats. It only does things a player would click
+and inventory, tells you which loot to keep or drop, tracks items and auction prices across your
+characters, alerts you to rares and missing buffs, helps you get around, and tracks your play stats. It only does things a player would click
 anyway. It never moves your character, fights, or plays the game for you.
 
 **Hold Shift** while talking to an NPC or opening a vendor to pause Streamline for that moment, for
@@ -20,6 +20,9 @@ example to read a quest's story text.
 | Quest-done alert | Yes | Message and sound the moment a quest's objectives are done. |
 | Best-value reward | Yes | When you must choose a reward, says which sells for the most. You still choose. |
 | Quest item button | Yes | A button appears for quest items you can use ("use the totem near the camp"), so you don't dig through bags. Bind keys in **Key Bindings > AddOns > Streamline**; move it with `/sl move`. It can't change mid-fight, so it updates after combat. |
+| Group quest finder | Yes | When someone in a chat channel mentions a quest you have, shows their message with a **[Whisper]** link so you can team up. |
+| Quest list | Command | `/sl quests` lists your quests by zone, best experience first, with level colors, rewards and which are ready to turn in. |
+| Session goals | Command | `/sl goal 30` (level) or `/sl goal gold 100` shows a progress bar with an estimated time at your current pace. `/sl goal clear` removes it. Drag the bar to move it. |
 
 ### Inventory
 | Feature | On by default | What happens |
@@ -32,6 +35,9 @@ example to read a quest's story text.
 | Bag sort | Command | `/sl sort` uses the game's own bag sort. |
 | Auto-restock | Yes, once you add items | Tops up items on your restock list whenever a vendor sells them, for example `/sl restock add [Refreshing Spring Water] 20`. Shift-click an item to put its link in chat. The list is per character; it buys only what you can afford. |
 | Alt tracker | Yes | Item tooltips show how many each of your characters has in bags and bank. `/sl alts` lists every character's gold and level. Log in to each character once, and open their bank once, to record them. |
+| Mail helper | Yes | A **Collect all** button at the mailbox takes every attached gold and item. Cash-on-delivery mail is skipped. Letters with no text disappear once emptied, as with the game's own mail. Hidden if your game already has an Open All button. |
+| Auction prices | Yes | Remembers the lowest price of items you see while browsing the auction house, and shows it in item tooltips and in loot advice. |
+| Profession shopping list | Command | With a profession window open, `/sl shopping` lists the recipes that can still raise your skill (orange, then yellow), the materials each needs, how many you have, and how many your other characters have. |
 
 ### Loot advice
 When you loot an enemy (or a chest), Streamline says in chat what to do with each item:
@@ -54,9 +60,22 @@ stats suit your class or spec, so check the tooltip before swapping.
 | Feature | On by default | What happens |
 |---|---|---|
 | Rare alert | Yes | Big on-screen message and a sound when a rare or rare-elite enemy shows up on a nameplate, as your target or under your mouse, or when a rare or treasure appears on your minimap. Each alerts once per 5 minutes. Turn on enemy nameplates (default key **V**) to catch more. |
+| Buff and pet reminder | Yes | Out of combat, a line near the top of the screen lists long-lasting self-buffs your class knows but doesn't have up (Demon Skin, Arcane Intellect, Power Word: Fortitude...), and reminds warlocks and hunters to summon their pet. |
 
-A death recap was added in 1.3.0 and removed in 1.3.1: WoW: Forever blocks addons from reading the
-combat log, which a death recap needs.
+A death recap was added in 1.3.0 and removed in 1.3.1. A damage meter and a party cooldown tracker were
+considered too. All three need the combat log, which WoW: Forever blocks addons from reading.
+
+### Travel
+| Feature | On by default | What happens |
+|---|---|---|
+| Coordinates | Yes | Your map coordinates under the minimap. |
+| Waypoint arrow | Command | `/sl way 45.2 67.8 Inn` points an on-screen arrow at those coordinates on your current map and shows the distance in yards. It clears itself when you arrive, or with `/sl way clear`. Drag the arrow to move it. Hidden inside dungeons, where the game hides map positions. |
+| Flight timer | Yes | Learns how long each flight route takes, then shows a countdown bar the next time you fly that route. |
+
+### Social
+| Feature | On by default | What happens |
+|---|---|---|
+| Player notes | Yes | `/sl note Name great tank` (or `/sl note target ...`) saves a note that shows in that player's tooltip and in chat when they join your group. `/sl notes` lists them; `/sl unnote Name` removes one. |
 
 ### Stats
 Type `/sl stats` (or click **Open stats window** in the options) for a window showing **this session**
@@ -67,8 +86,8 @@ and **all time** for the character you're on:
   experience) and deaths.
 - **What Streamline did for you:** quests it accepted and turned in, dialog clicks it skipped, junk sold
   and the gold it brought in, repair costs (your gold and guild gold), items fast-looted, loot advice
-  given, upgrades spotted, items restocked and their cost, rares and treasures spotted, duels declined,
-  and an estimate of clicks saved.
+  given, upgrades spotted, items restocked and their cost, rares and treasures spotted, gold collected
+  from mail, flights timed, duels declined, and an estimate of clicks saved.
 
 A session starts when you log in or `/reload`; `/sl stats session` starts a fresh one, for example at the
 start of a farming run. Stats stay on your PC (in the game's `WTF` folder) and are never sent anywhere.
@@ -99,6 +118,11 @@ see what it does.
 | `/sl alts` | Gold, level and last update for each of your characters on this realm |
 | `/sl alts forget Name` | Stop tracking a character |
 | `/sl move` | Unlock the quest item button to drag it; type it again to lock |
+| `/sl quests` | Your quests by zone with experience and gold rewards |
+| `/sl goal 30` / `/sl goal gold 100` / `/sl goal clear` | Set or clear a session goal |
+| `/sl way 45.2 67.8 [note]` / `/sl way clear` | Set or clear the waypoint arrow |
+| `/sl note Name text` / `/sl unnote Name` / `/sl notes` | Write, remove or list player notes (`target` works as a name) |
+| `/sl shopping` | With a profession open: skill-up recipes and the materials you need |
 | `/sl sort` | Sort your bags |
 | `/sl sell` | Sell gray junk now (a vendor must be open) |
 | `/sl bagwarn 5` | Warn when you have 5 or fewer free bag slots |

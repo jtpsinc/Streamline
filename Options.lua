@@ -29,7 +29,7 @@ local function Build()
     sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
     sub:SetWidth(560)
     sub:SetJustifyH("LEFT")
-    sub:SetText("Quality-of-life helpers for questing, inventory and loot. Hold Shift while talking to an NPC "
+    sub:SetText("Quality-of-life helpers for questing, inventory, loot and travel. Hold Shift while talking to an NPC "
         .. "or opening a vendor to pause Streamline for that moment. Hover an option for details. "
         .. "Type /sl help for commands.")
 
@@ -45,7 +45,7 @@ local function Build()
             local header = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
             header:SetPoint("TOPLEFT", colX[col], colY[col] - 6)
             header:SetText(opt.section)
-            colY[col] = colY[col] - 24
+            colY[col] = colY[col] - 22
         end
 
         local cb = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
@@ -67,7 +67,7 @@ local function Build()
         cb:SetScript("OnLeave", GameTooltip_Hide)
 
         checks[#checks + 1] = cb
-        colY[col] = colY[col] - 24
+        colY[col] = colY[col] - 22
     end
 
     local function CloseOptions()

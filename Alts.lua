@@ -152,27 +152,21 @@ local function AddLines(tooltip, itemID)
     end
 end
 
-local function LinkID(link)
-    return link and tonumber(link:match("item:(%d+)"))
-end
+ns.OnItemTooltip(AddLines)
 
-if TooltipDataProcessor and Enum and Enum.TooltipDataType then
-    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, info)
-        if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
-        local id = info and info.id
-        if not id and tooltip.GetItem then id = LinkID(select(2, tooltip:GetItem())) end
-        AddLines(tooltip, id)
-    end)
-else
-    local function Hook(tooltip)
-        if not tooltip then return end
-        tooltip:HookScript("OnTooltipSetItem", function(self)
-            AddLines(self, LinkID(select(2, self:GetItem())))
-            self:Show()
-        end)
+-- For other features: this realm's key, and how many of an item your other characters have.
+function ns.RealmKey() return realm end
+
+function ns.AltCount(itemID)
+    local chars = realm and StreamlineAltsDB and StreamlineAltsDB[realm]
+    if not chars or not itemID then return 0 end
+    local total = 0
+    for name, c in pairs(chars) do
+        if name ~= me then
+            total = total + (c.bags and c.bags[itemID] or 0) + (c.bank and c.bank[itemID] or 0)
+        end
     end
-    Hook(GameTooltip)
-    Hook(ItemRefTooltip)
+    return total
 end
 
 ---------------------------------------------------------------------------

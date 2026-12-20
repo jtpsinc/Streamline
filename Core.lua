@@ -14,6 +14,7 @@ ns.defaults = {
     questDoneAlert = true,
     bestReward     = true,
     questItemButton = true,
+    groupFinder    = true,
     -- Inventory
     sellJunk       = true,
     autoRepair     = true,
@@ -23,11 +24,19 @@ ns.defaults = {
     bagWarnAt      = 3,
     restock        = true,
     altTooltip     = true,
+    mailCollect    = true,
+    auctionPrices  = true,
     -- Loot
     lootAdvice     = true,
     lootAdviceJunk = false,
     -- Alerts
     rareAlert      = true,
+    buffReminder   = true,
+    -- Travel
+    coords         = true,
+    flightTimer    = true,
+    -- Social
+    playerNotes    = true,
     -- Other
     declineDuels   = false,
     quiet          = false,
@@ -50,6 +59,9 @@ ns.options = {
     { section = "Questing", key = "questItemButton", label = "Button for usable quest items",
       tip = "Shows a button for quest items you can use. Bind a key in Key Bindings > AddOns > Streamline. "
         .. "Type /sl move to move it. It can't change during combat, so it updates after the fight." },
+    { section = "Questing", key = "groupFinder", label = "Spot chat about your quests",
+      tip = "When someone in a chat channel (General, Looking for Group...) mentions a quest you have, "
+        .. "shows their message with a link to whisper them, so you can team up." },
 
     { section = "Inventory", key = "sellJunk", label = "Sell gray junk at vendors",
       tip = "Sells all gray (poor quality) items when you open a vendor." },
@@ -67,6 +79,12 @@ ns.options = {
     { section = "Inventory", key = "altTooltip", label = "Show alts' item counts in tooltips",
       tip = "Item tooltips show how many of that item each of your characters has in their bags and bank. "
         .. "Log in to each character once (and open their bank) to record them. /sl alts lists their gold." },
+    { section = "Inventory", key = "mailCollect", label = "Collect-all button at mailboxes",
+      tip = "Adds a button that takes all gold and items from your mail. Cash-on-delivery mail is skipped. "
+        .. "Hidden if the game already has its own Open All button." },
+    { section = "Inventory", key = "auctionPrices", label = "Remember auction prices",
+      tip = "Records the lowest price of items you see at the auction house, and shows it in item tooltips "
+        .. "and loot advice." },
 
     { section = "Loot", key = "lootAdvice", label = "Advise what to do with loot",
       tip = "When you loot something, says in chat what to do with it: EQUIP (an upgrade by item level), "
@@ -78,6 +96,18 @@ ns.options = {
     { section = "Alerts", key = "rareAlert", label = "Alert when a rare or treasure is near",
       tip = "Big on-screen message and a sound when a rare enemy shows up on a nameplate, your target or "
         .. "mouseover, or a rare or treasure appears on your minimap. Each one alerts once per 5 minutes." },
+    { section = "Alerts", key = "buffReminder", label = "Remind me of missing buffs and pet",
+      tip = "Out of combat, shows a line near the top of the screen when you're missing a long-lasting "
+        .. "self-buff your class knows (like Demon Skin or Arcane Intellect), or your pet." },
+
+    { section = "Travel", key = "coords", label = "Coordinates under the minimap",
+      tip = "Shows your map coordinates under the minimap. Use them with /sl way to set a waypoint arrow." },
+    { section = "Travel", key = "flightTimer", label = "Flight timer",
+      tip = "Learns how long each flight route takes, then shows a countdown bar the next time you fly it." },
+
+    { section = "Social", key = "playerNotes", label = "Show player notes",
+      tip = "Shows your notes about players in their tooltip and when they join your group. "
+        .. "Write one with /sl note Name your note, or /sl note target your note." },
 
     { section = "Other", key = "declineDuels", label = "Decline duel requests",
       tip = "Turns down duel requests for you." },
@@ -123,6 +153,102 @@ function ns.FireOptionChanged(key)
     for _, fn in ipairs(optionHooks[key] or {}) do
         xpcall(fn, geterrorhandler())
     end
+end
+
+function ns.Num(n)
+    n = math.floor((n or 0) + 0.5)
+    if BreakUpLargeNumbers then return BreakUpLargeNumbers(n) end
+    return tostring(n)
+end
+
+function ns.Ago(t)
+    if not t then return "never" end
+    local s = time() - t
+    if s < 3600 then return "just now" end
+    if s < 86400 then return ("%d hours ago"):format(math.floor(s / 3600)) end
+    return ("%d days ago"):format(math.floor(s / 86400))
+end
+
+function ns.ItemIDFromLink(link)
+    return link and tonumber(link:match("item:(%d+)"))
+end
+
+---------------------------------------------------------------------------
+-- Tooltip hooks shared by features (alt counts, auction prices, player notes).
+-- Each feature registers fn(tooltip, itemID) or fn(tooltip, unit).
+---------------------------------------------------------------------------
+local itemTooltipFns, unitTooltipFns = {}, {}
+function ns.OnItemTooltip(fn) table.insert(itemTooltipFns, fn) end
+function ns.OnUnitTooltip(fn) table.insert(unitTooltipFns, fn) end
+
+local function RunItemHooks(tooltip, itemID)
+    if not ns.db or not itemID then return end
+    for _, fn in ipairs(itemTooltipFns) do pcall(fn, tooltip, itemID) end
+end
+
+local function RunUnitHooks(tooltip, unit)
+    if not ns.db or not unit then return end
+    for _, fn in ipairs(unitTooltipFns) do pcall(fn, tooltip, unit) end
+end
+
+if TooltipDataProcessor and Enum and Enum.TooltipDataType then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, info)
+        if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
+        local id = info and info.id
+        if not id and tooltip.GetItem then id = ns.ItemIDFromLink(select(2, tooltip:GetItem())) end
+        RunItemHooks(tooltip, id)
+    end)
+    if Enum.TooltipDataType.Unit then
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, function(tooltip)
+            if tooltip ~= GameTooltip or not tooltip.GetUnit then return end
+            RunUnitHooks(tooltip, select(2, tooltip:GetUnit()))
+        end)
+    end
+else
+    local function HookItem(tooltip)
+        if not tooltip then return end
+        tooltip:HookScript("OnTooltipSetItem", function(self)
+            RunItemHooks(self, ns.ItemIDFromLink(select(2, self:GetItem())))
+            self:Show()
+        end)
+    end
+    HookItem(GameTooltip)
+    HookItem(ItemRefTooltip)
+    GameTooltip:HookScript("OnTooltipSetUnit", function(self)
+        RunUnitHooks(self, select(2, self:GetUnit()))
+        self:Show()
+    end)
+end
+
+-- A small movable bar used by session goals and the flight timer.
+function ns.CreateBar(name, posKey, defaultY)
+    local f = CreateFrame("Frame", name, UIParent)
+    f:SetSize(260, 18)
+    f:SetClampedToScreen(true)
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local point, _, relPoint, x, y = self:GetPoint()
+        ns.db[posKey] = { point, relPoint, x, y }
+    end)
+    local pos = ns.db[posKey]
+    if pos then f:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else f:SetPoint("TOP", UIParent, "TOP", 0, defaultY) end
+
+    local bg = f:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0, 0, 0, 0.6)
+    f.bar = CreateFrame("StatusBar", nil, f)
+    f.bar:SetPoint("TOPLEFT", 2, -2)
+    f.bar:SetPoint("BOTTOMRIGHT", -2, 2)
+    f.bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+    f.bar:SetMinMaxValues(0, 1)
+    f.text = f.bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.text:SetPoint("CENTER")
+    f:Hide()
+    return f
 end
 
 function ns.SellPrice(link)
@@ -193,6 +319,11 @@ local function Help()
         "/sl alts  - gold and levels of all your characters on this realm",
         "/sl alts forget <name>  - stop tracking a character",
         "/sl move  - unlock or lock the quest item button so you can drag it",
+        "/sl quests  - your quests by zone with their experience and gold",
+        "/sl goal 30  /  /sl goal gold 100  /  /sl goal clear  - session goal bar",
+        "/sl way 45.2 67.8 [note]  /  /sl way clear  - waypoint arrow",
+        "/sl note Name text  /  /sl unnote Name  /  /sl notes  - player notes ('target' works as a name)",
+        "/sl shopping  - with a profession open: skill-up recipes and the materials you need",
         "/sl sort  - sort your bags",
         "/sl sell  - sell gray junk (vendor must be open)",
         "/sl bagwarn <number>  - warn at this many free bag slots",
@@ -233,6 +364,20 @@ SlashCmdList.STREAMLINE = function(msg)
         ns.AltsCommand(rest)
     elseif cmd == "move" or cmd == "unlock" or cmd == "lock" then
         ns.ToggleMover()
+    elseif cmd == "quests" or cmd == "q" then
+        ns.QuestsCommand()
+    elseif cmd == "goal" then
+        ns.GoalCommand(rest)
+    elseif cmd == "way" or cmd == "waypoint" then
+        ns.WayCommand(rest)
+    elseif cmd == "note" then
+        ns.NoteCommand(rest)
+    elseif cmd == "unnote" then
+        ns.UnnoteCommand(rest)
+    elseif cmd == "notes" then
+        ns.NotesCommand()
+    elseif cmd == "shopping" or cmd == "shop" then
+        ns.ShoppingCommand()
     elseif cmd == "recap" then
         ns.Print("Death recap was removed in 1.3.1: WoW: Forever doesn't let addons read the combat log.", true)
     elseif cmd == "sort" then
