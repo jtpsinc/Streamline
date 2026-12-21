@@ -14,6 +14,7 @@ local lastXP, lastXPMax, lastMoney
 function ns.Count(key, amount)
     amount = amount or 1
     if amount == 0 then return end
+    if ns.db and not ns.db.trackStats then return end -- "Track your play" is off
     session[key] = (session[key] or 0) + amount
     if life then life[key] = (life[key] or 0) + amount end
 end
@@ -46,7 +47,7 @@ end)
 
 -- Session time is added to the all-time total when you log out or /reload.
 ns.On("PLAYER_LOGOUT", function()
-    if life then life.timePlayed = (life.timePlayed or 0) + Elapsed() end
+    if life and ns.db.trackStats then life.timePlayed = (life.timePlayed or 0) + Elapsed() end
 end)
 
 ns.On("PLAYER_XP_UPDATE", function(_, unit)
@@ -307,8 +308,13 @@ local function Refresh()
         cell.session:SetText(Value(cell.row[2]))
         cell.life:SetText(Value(cell.row[3]))
     end
-    footer:SetText(("All time = this character since %s. Drag to move this window."):format(
-        life and life.since or "today"))
+    if not ns.db.trackStats then
+        footer:SetText("|cffff5555Tracking is turned off|r (Track your play for the stats window), "
+            .. "so these numbers aren't growing.")
+    else
+        footer:SetText(("All time = this character since %s. Drag to move this window."):format(
+            life and life.since or "today"))
+    end
 end
 
 local function BuildWindow()

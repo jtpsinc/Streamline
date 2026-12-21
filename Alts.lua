@@ -46,7 +46,7 @@ end
 
 local function ScanBags()
     bagsPending = false
-    if not data then return end
+    if not data or not ns.db.trackAlts then return end
     local bags = {}
     for bag = 0, LastBag() do bags[#bags + 1] = bag end
     data.bags = CountContainers(bags)
@@ -57,7 +57,7 @@ end
 
 local function ScanBank()
     bankPending = false
-    if not data or not bankOpen then return end
+    if not data or not bankOpen or not ns.db.trackAlts then return end
     data.bank = CountContainers(BankContainers())
 end
 
@@ -72,6 +72,14 @@ local function Later(which)
         C_Timer.After(0.5, ScanBank)
     end
 end
+
+-- Switched back on: record this character now instead of waiting for the next change.
+ns.OnOptionChanged("trackAlts", function()
+    if ns.db.trackAlts then
+        Later("bags")
+        if bankOpen then Later("bank") end
+    end
+end)
 
 ns.On("PLAYER_ENTERING_WORLD", function()
     if data then return end

@@ -49,7 +49,7 @@ end
 
 local function Refresh()
     local goal = Goal()
-    if not goal or not bar then
+    if not goal or not bar or not ns.db.goalBar then
         if bar then bar:Hide() end
         if ticker then ticker:Cancel(); ticker = nil end
         return
@@ -76,6 +76,7 @@ table.insert(ns.inits, function()
     bar:SetWidth(320)
 end)
 ns.On("PLAYER_ENTERING_WORLD", Refresh)
+ns.OnOptionChanged("goalBar", Refresh)
 
 function ns.GoalCommand(rest)
     local a, b = (rest or ""):lower():match("^(%S*)%s*(%S*)")
@@ -104,6 +105,9 @@ function ns.GoalCommand(rest)
         ns.Print(label .. ", " .. eta .. ". Type /sl goal clear to remove it.", true)
     else
         ns.Print("Usage: /sl goal 30 (reach level 30), /sl goal gold 100 (have 100 gold), /sl goal clear", true)
+    end
+    if Goal() and not ns.db.goalBar then
+        ns.Print("The goal bar is turned off. Type /sl on goal to show it.", true)
     end
     Refresh()
 end

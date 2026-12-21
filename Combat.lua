@@ -11,6 +11,9 @@ local AUTO_ATTACK = 6603 -- turning melee auto-attack on; not an attack by itsel
 -- Newer game versions hide ("secret") some combat values from addons; using one is an error.
 local function Secret(v) return issecretvalue and issecretvalue(v) end
 
+-- Counting needs both "Count attacks, fights and damage" and "Track your play" on.
+local function Counting() return ns.db and ns.db.combatStats and ns.db.trackStats end
+
 ---------------------------------------------------------------------------
 -- Attacks: spells and abilities used on enemies, plus wand, bow and gun shots
 ---------------------------------------------------------------------------
@@ -30,7 +33,7 @@ end
 local casts = CreateFrame("Frame")
 casts:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
 casts:SetScript("OnEvent", function(_, _, _, _, spellID)
-    if ns.db then pcall(OnCast, spellID) end
+    if Counting() then pcall(OnCast, spellID) end
 end)
 
 ---------------------------------------------------------------------------
@@ -69,9 +72,9 @@ local function ReadMeter()
 end
 
 local function ReadMeterSoon()
-    if not canMeter then return end
+    if not canMeter or not Counting() then return end
     C_Timer.After(1.5, function()
-        if not InCombatLockdown() then pcall(ReadMeter) end
+        if not InCombatLockdown() and Counting() then pcall(ReadMeter) end
     end)
 end
 
@@ -80,6 +83,14 @@ ns.On("PLAYER_ENTERING_WORLD", function() if not last then ReadMeterSoon() end e
 ns.On("DAMAGE_METER_RESET", function()
     if last then last = { damage = 0, taken = 0, seconds = 0 } end
 end)
+
+-- When counting is switched back on, damage done while it was off isn't counted: start from now.
+local function CountingChanged()
+    last = nil
+    ReadMeterSoon()
+end
+ns.OnOptionChanged("combatStats", CountingChanged)
+ns.OnOptionChanged("trackStats", CountingChanged)
 
 -- Why there are no damage numbers, or nil if the meter is working.
 local function MeterProblem()
@@ -102,13 +113,13 @@ function ns.MeterOff() return MeterProblem() ~= nil end
 -- Fights
 ---------------------------------------------------------------------------
 local fightStart
-ns.On("PLAYER_REGEN_DISABLED", function() fightStart = GetTime() end)
+ns.On("PLAYER_REGEN_DISABLED", function() fightStart = Counting() and GetTime() or nil end)
 ns.On("PLAYER_REGEN_ENABLED", function()
-    if fightStart then
+    if fightStart and Counting() then
         ns.Count("fights")
         ns.Count("fightTime", GetTime() - fightStart)
-        fightStart = nil
     end
+    fightStart = nil
     ReadMeterSoon()
 end)
 

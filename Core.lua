@@ -24,6 +24,7 @@ ns.defaults = {
     bagWarn        = true,
     bagWarnAt      = 3,
     restock        = true,
+    trackAlts      = true,
     altTooltip     = true,
     mailCollect    = true,
     auctionPrices  = true,
@@ -35,13 +36,18 @@ ns.defaults = {
     buffReminder   = true,
     -- Travel
     coords         = true,
+    waypointArrow  = true,
     flightTimer    = true,
     -- Social
     playerNotes    = true,
+    -- Stats
+    trackStats     = true,
+    combatStats    = true,
+    goalBar        = true,
+    perfBar        = true,
     -- Other
     declineDuels   = false,
     quiet          = false,
-    perfBar        = true,
 }
 
 -- On/off options, in the order the options panel shows them.
@@ -81,6 +87,9 @@ ns.options = {
     { section = "Inventory", key = "restock", label = "Restock items at vendors",
       tip = "Tops up items on your restock list (food, water, ammo, reagents) when a vendor sells them. "
         .. "Set it up with /sl restock add [item] 20. The list is per character." },
+    { section = "Inventory", key = "trackAlts", label = "Remember your characters' gold and items",
+      tip = "Records each character's bags, bank and gold as you play them, for /sl alts, the item tooltips "
+        .. "below and the profession shopping list. Off, nothing new is recorded and what's saved stays." },
     { section = "Inventory", key = "altTooltip", label = "Show alts' item counts in tooltips",
       tip = "Item tooltips show how many of that item each of your characters has in their bags and bank. "
         .. "Log in to each character once (and open their bank) to record them. /sl alts lists their gold." },
@@ -107,6 +116,8 @@ ns.options = {
 
     { section = "Travel", key = "coords", label = "Coordinates under the minimap",
       tip = "Shows your map coordinates under the minimap. Use them with /sl way to set a waypoint arrow." },
+    { section = "Travel", key = "waypointArrow", label = "Waypoint arrow",
+      tip = "Shows the arrow you set with /sl way 45.2 67.8. Off, the arrow is hidden but your waypoint is kept." },
     { section = "Travel", key = "flightTimer", label = "Flight timer",
       tip = "Learns how long each flight route takes, then shows a countdown bar the next time you fly it." },
 
@@ -114,14 +125,26 @@ ns.options = {
       tip = "Shows your notes about players in their tooltip and when they join your group. "
         .. "Write one with /sl note Name your note, or /sl note target your note." },
 
-    { section = "Other", key = "declineDuels", label = "Decline duel requests",
-      tip = "Turns down duel requests for you." },
-    { section = "Other", key = "perfBar", label = "Performance line on screen",
+    { section = "Stats", key = "trackStats", label = "Track your play for the stats window",
+      tip = "Counts experience, gold, quests, kills, deaths and what Streamline did for you, shown in /sl stats. "
+        .. "Off, the window keeps what it has but stops adding to it." },
+    { section = "Stats", key = "combatStats", label = "Count attacks, fights and damage",
+      tip = "Counts the attacks you use, your fights, and your damage from the game's damage meter, "
+        .. "shown in /sl stats and /sl attacks." },
+    { section = "Stats", key = "goalBar", label = "Session goal bar",
+      tip = "Shows the progress bar for a goal you set with /sl goal 30 or /sl goal gold 100. "
+        .. "Off, the bar is hidden but your goal is kept." },
+    { section = "Stats", key = "perfBar", label = "Performance line on screen",
       tip = "Shows your frame rate and the CPU time and memory your addons use. Hover it for more, including "
         .. "your graphics card. Drag it to move it." },
-    { section = "Other", key = "quiet", label = "Fewer chat messages",
+
+    { section = "Other", key = "declineDuels", label = "Decline duel requests",
+      tip = "Turns down duel requests for you." },
+    -- keep: "Turn everything off" leaves this one as it is.
+    { section = "Other", key = "quiet", label = "Fewer chat messages", keep = true,
       tip = "Hides routine messages such as junk sold or repairs. Warnings still show." },
 }
+for i, opt in ipairs(ns.options) do opt.index = i end -- the number /sl status shows
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -161,6 +184,54 @@ function ns.FireOptionChanged(key)
     for _, fn in ipairs(optionHooks[key] or {}) do
         xpcall(fn, geterrorhandler())
     end
+end
+
+local function OptionsChanged()
+    for _, opt in ipairs(ns.options) do ns.FireOptionChanged(opt.key) end
+    if ns.RefreshOptions then ns.RefreshOptions() end
+end
+
+-- Turn one option on or off; its feature reacts right away.
+function ns.SetOption(key, on)
+    ns.db[key] = on and true or false
+    ns.FireOptionChanged(key)
+    if ns.RefreshOptions then ns.RefreshOptions() end
+end
+
+-- True after "Turn everything off" (or /sl off), until the choices are put back.
+function ns.AllOff()
+    return ns.db.savedChoices ~= nil
+end
+
+-- Turn every feature off, remembering which ones were on, or turn those back on.
+-- Returns false if there was nothing to turn back on.
+function ns.SetAll(on)
+    if on then
+        local saved = ns.db.savedChoices
+        if not saved then return false end
+        for _, opt in ipairs(ns.options) do
+            -- Anything you turned on while everything was off stays on.
+            if saved[opt.key] and not opt.keep then ns.db[opt.key] = true end
+        end
+        ns.db.savedChoices = nil
+    else
+        if not ns.db.savedChoices then
+            local saved = {}
+            for _, opt in ipairs(ns.options) do saved[opt.key] = ns.db[opt.key] and true or false end
+            ns.db.savedChoices = saved
+        end
+        for _, opt in ipairs(ns.options) do
+            if not opt.keep then ns.db[opt.key] = false end
+        end
+    end
+    OptionsChanged()
+    return true
+end
+
+function ns.ResetOptions()
+    for k, v in pairs(ns.defaults) do ns.db[k] = v end
+    ns.db.savedChoices = nil
+    OptionsChanged()
 end
 
 function ns.Num(n)
@@ -320,11 +391,40 @@ end)
 ---------------------------------------------------------------------------
 -- Slash commands: /streamline or /sl
 ---------------------------------------------------------------------------
+-- An option by its number in /sl status, its name (autoAccept), or a word from its label.
+-- Returns the option, or nil and the options that matched when more than one did.
 local function FindOption(word)
-    word = word:lower()
+    word = (word or ""):lower()
+    if word == "" then return nil end
+    if tonumber(word) then return ns.options[tonumber(word)] end
+    local matches = {}
     for _, opt in ipairs(ns.options) do
         if opt.key:lower() == word then return opt end
+        if opt.key:lower():find(word, 1, true) or opt.label:lower():find(word, 1, true) then
+            matches[#matches + 1] = opt
+        end
     end
+    if #matches == 1 then return matches[1] end
+    return nil, matches
+end
+
+-- /sl toggle, /sl on and /sl off with an option. turnOn is true, false, or nil to flip it.
+local function ChangeOption(word, turnOn)
+    local opt, matches = FindOption(word)
+    if not opt then
+        if matches and #matches > 1 then
+            ns.Print("More than one option matches. Use its number:", true)
+            for _, m in ipairs(matches) do
+                DEFAULT_CHAT_FRAME:AddMessage(("   %d. %s"):format(m.index, m.label))
+            end
+        else
+            ns.Print("No option matches that. Type /sl status to see every option with its number.", true)
+        end
+        return
+    end
+    if turnOn == nil then turnOn = not ns.db[opt.key] end
+    ns.SetOption(opt.key, turnOn)
+    ns.Print(("%d. %s: %s"):format(opt.index, opt.label, turnOn and "|cff33ff33ON|r" or "|cffff5555OFF|r"), true)
 end
 
 local function Help()
@@ -349,8 +449,10 @@ local function Help()
         "/sl sort  - sort your bags",
         "/sl sell  - sell gray junk (vendor must be open)",
         "/sl bagwarn <number>  - warn at this many free bag slots",
-        "/sl toggle <option>  - turn an option on or off",
-        "/sl status  - show every option and your free bag slots",
+        "/sl status  - every option with its number, on or off, and your free bag slots",
+        "/sl toggle <option>  - switch an option: its number from /sl status, or a word from its name",
+        "/sl off <option>  /  /sl on <option>  - turn one option off or on, for example /sl off 3",
+        "/sl off  /  /sl on  - turn everything off, then back on the way you had it",
         "/sl reset  - put every option back to its default",
         "Hold Shift while talking to an NPC or opening a vendor to pause Streamline.",
     }
@@ -358,11 +460,19 @@ local function Help()
 end
 
 local function Status()
-    ns.Print("current settings:", true)
+    ns.Print("options. Switch one with /sl toggle and its number, for example /sl toggle 3:", true)
+    if ns.AllOff() then
+        DEFAULT_CHAT_FRAME:AddMessage("   |cffff5555Everything is turned off.|r Type /sl on to turn your choices back on.")
+    end
+    local section
     for _, opt in ipairs(ns.options) do
+        if opt.section ~= section then
+            section = opt.section
+            DEFAULT_CHAT_FRAME:AddMessage("   |cffffd100" .. section .. "|r")
+        end
         local on = ns.db[opt.key]
-        DEFAULT_CHAT_FRAME:AddMessage(("   %s%s|r  %s (%s)"):format(
-            on and "|cff33ff33" or "|cffff5555", on and "ON " or "OFF", opt.label, opt.key))
+        DEFAULT_CHAT_FRAME:AddMessage(("   %d. %s%s|r  %s"):format(
+            opt.index, on and "|cff33ff33" or "|cffff5555", on and "ON " or "OFF", opt.label))
     end
     DEFAULT_CHAT_FRAME:AddMessage(("   Bag warning at %d free slots. You have %d free now."):format(
         ns.db.bagWarnAt, ns.FreeSlots and ns.FreeSlots() or 0))
@@ -421,19 +531,21 @@ SlashCmdList.STREAMLINE = function(msg)
             ns.Print("Usage: /sl bagwarn <number>, for example /sl bagwarn 5", true)
         end
     elseif cmd == "toggle" then
-        local opt = FindOption(rest)
-        if opt then
-            ns.db[opt.key] = not ns.db[opt.key]
-            ns.Print(("%s: %s"):format(opt.label, ns.db[opt.key] and "ON" or "OFF"), true)
-            ns.FireOptionChanged(opt.key)
-            if ns.RefreshOptions then ns.RefreshOptions() end
+        ChangeOption(rest, nil)
+    elseif (cmd == "on" or cmd == "off") and rest ~= "" then
+        ChangeOption(rest, cmd == "on")
+    elseif cmd == "off" then
+        ns.SetAll(false)
+        ns.Print("Everything is turned off. Type /sl on to turn it back on the way you had it.", true)
+    elseif cmd == "on" then
+        if ns.SetAll(true) then
+            ns.Print("Your features are back on.", true)
         else
-            ns.Print("Unknown option. Type /sl status to see the option names.", true)
+            ns.Print("Nothing was turned off with /sl off. To turn on one option, type /sl on and its number "
+                .. "from /sl status.", true)
         end
     elseif cmd == "reset" then
-        for k, v in pairs(ns.defaults) do ns.db[k] = v end
-        for _, opt in ipairs(ns.options) do ns.FireOptionChanged(opt.key) end
-        if ns.RefreshOptions then ns.RefreshOptions() end
+        ns.ResetOptions()
         ns.Print("Every option is back to its default.", true)
     else
         Help()

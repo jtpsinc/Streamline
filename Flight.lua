@@ -83,3 +83,11 @@ table.insert(ns.inits, function()
     bar:SetWidth(320)
     bar.bar:SetStatusBarColor(0.3, 0.8, 0.3)
 end)
+
+-- Turned off mid-flight: hide the bar now. This flight isn't learned.
+ns.OnOptionChanged("flightTimer", function()
+    if not ns.db.flightTimer then
+        chosen, flying = nil, nil
+        Stop()
+    end
+end)

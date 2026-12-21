@@ -108,10 +108,21 @@ function ns.WayCommand(rest)
     end
     StreamlineCharDB = StreamlineCharDB or {}
     StreamlineCharDB.waypoint = { map = mapID, x = x / 100, y = y / 100, note = note ~= "" and note or nil }
-    arrowFrame:Show()
+    arrowFrame:SetShown(ns.db.waypointArrow)
     ns.Print(("Waypoint set at %.1f, %.1f%s. Drag the arrow to move it."):format(x, y,
         note ~= "" and (" (" .. note .. ")") or ""), true)
+    if not ns.db.waypointArrow then
+        ns.Print("The waypoint arrow is turned off. Type /sl on arrow to show it.", true)
+    end
 end
+
+ns.OnOptionChanged("waypointArrow", function()
+    if arrowFrame then arrowFrame:SetShown(ns.db.waypointArrow and Waypoint() ~= nil) end
+end)
+-- A hidden frame doesn't run its once-a-moment update, so this also stops the coordinate checks.
+ns.OnOptionChanged("coords", function()
+    if coordsFrame then coordsFrame:SetShown(ns.db.coords) end
+end)
 
 table.insert(ns.inits, function()
     -- Coordinates under the minimap.
@@ -125,6 +136,7 @@ table.insert(ns.inits, function()
         elapsed = elapsed + dt
         if elapsed >= 0.2 then elapsed = 0; UpdateCoords() end
     end)
+    coordsFrame:SetShown(ns.db.coords)
 
     -- The arrow.
     arrowFrame = CreateFrame("Frame", "StreamlineArrow", UIParent)
@@ -153,5 +165,5 @@ table.insert(ns.inits, function()
         arrowElapsed = arrowElapsed + dt
         if arrowElapsed >= 0.05 then arrowElapsed = 0; UpdateArrow() end
     end)
-    arrowFrame:SetShown(Waypoint() ~= nil)
+    arrowFrame:SetShown(ns.db.waypointArrow and Waypoint() ~= nil)
 end)

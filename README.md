@@ -8,6 +8,9 @@ anyway. It never moves your character, fights, or plays the game for you.
 **Hold Shift** while talking to an NPC or opening a vendor to pause Streamline for that moment, for
 example to read a quest's story text.
 
+**Every feature can be turned on or off in the game.** Type `/sl` to open the options, or see
+[Turning features on and off](#turning-features-on-and-off).
+
 ## What it does
 
 ### Questing
@@ -23,7 +26,7 @@ example to read a quest's story text.
 | Group quest finder | Yes | When someone in a chat channel mentions a quest you have, shows their message with a **[Whisper]** link so you can team up. |
 | Quest list | Command | `/sl quests` lists your quests by zone, best experience first, with level colors, rewards and which are ready to turn in. |
 | Quest time left | Yes | Times how long each step of a quest takes you, then shows a bar with about how long the rest will take. `/sl quests` shows it for every quest with an estimate. It needs a few steps of progress first, and does not include travel. Drag the bar to move it. |
-| Session goals | Command | `/sl goal 30` (level) or `/sl goal gold 100` shows a progress bar with an estimated time at your current pace. `/sl goal clear` removes it. Drag the bar to move it. |
+| Session goals | Command | `/sl goal 30` (level) or `/sl goal gold 100` shows a progress bar with an estimated time at your current pace. `/sl goal clear` removes it. Drag the bar to move it. Hide it with **Session goal bar**; the goal is kept. |
 
 ### Inventory
 | Feature | On by default | What happens |
@@ -35,7 +38,7 @@ example to read a quest's story text.
 | Full-bag warning | Yes | Warns once when you're down to 3 free slots (adjustable). |
 | Bag sort | Command | `/sl sort` uses the game's own bag sort. |
 | Auto-restock | Yes, once you add items | Tops up items on your restock list whenever a vendor sells them, for example `/sl restock add [Refreshing Spring Water] 20`. Shift-click an item to put its link in chat. The list is per character; it buys only what you can afford. |
-| Alt tracker | Yes | Item tooltips show how many each of your characters has in bags and bank. `/sl alts` lists every character's gold and level. Log in to each character once, and open their bank once, to record them. |
+| Alt tracker | Yes | Item tooltips show how many each of your characters has in bags and bank. `/sl alts` lists every character's gold and level. Log in to each character once, and open their bank once, to record them. Two switches: **Remember your characters' gold and items** (recording) and **Show alts' item counts in tooltips**. |
 | Mail helper | Yes | A **Collect all** button at the mailbox takes every attached gold and item. Cash-on-delivery mail is skipped. Letters with no text disappear once emptied, as with the game's own mail. Hidden if your game already has an Open All button. |
 | Auction prices | Yes | Remembers the lowest price of items you see while browsing the auction house, and shows it in item tooltips and in loot advice. |
 | Profession shopping list | Command | With a profession window open, `/sl shopping` lists the recipes that can still raise your skill (orange, then yellow), the materials each needs, how many you have, and how many your other characters have. |
@@ -70,7 +73,7 @@ blocks for addons.
 | Feature | On by default | What happens |
 |---|---|---|
 | Coordinates | Yes | Your map coordinates under the minimap. |
-| Waypoint arrow | Command | `/sl way 45.2 67.8 Inn` points an on-screen arrow at those coordinates on your current map and shows the distance in yards. It clears itself when you arrive, or with `/sl way clear`. Drag the arrow to move it. Hidden inside dungeons, where the game hides map positions. |
+| Waypoint arrow | Yes, once you set one | `/sl way 45.2 67.8 Inn` points an on-screen arrow at those coordinates on your current map and shows the distance in yards. It clears itself when you arrive, or with `/sl way clear`. Drag the arrow to move it. Hidden inside dungeons, where the game hides map positions. Hide it with **Waypoint arrow**; the waypoint is kept. |
 | Flight timer | Yes | Learns how long each flight route takes, then shows a countdown bar the next time you fly that route. |
 
 ### Social
@@ -100,6 +103,10 @@ and **all time** for the character you're on:
   given, upgrades spotted, items restocked and their cost, rares and treasures spotted, gold collected
   from mail, flights timed, duels declined, and an estimate of clicks saved.
 
+The **Stats** section of the options has a switch for each part: **Track your play for the stats window**,
+**Count attacks, fights and damage**, **Session goal bar** and **Performance line on screen**. With
+tracking off, the window keeps what it has but stops adding to it.
+
 A session starts when you log in or `/reload`; `/sl stats session` starts a fresh one, for example at the
 start of a farming run. Stats stay on your PC (in the game's `WTF` folder) and are never sent anywhere.
 All-time stats count from when you installed this version, so they start at zero.
@@ -110,10 +117,23 @@ All-time stats count from when you installed this version, so they start at zero
 | Decline duels | No | Turns down duel requests. |
 | Fewer chat messages | No | Hides routine messages; warnings still show. |
 
-## Settings
+## Turning features on and off
 
-Open **Esc > Options > AddOns > Streamline**, or type `/sl`. Every feature has a checkbox; hover one to
-see what it does.
+Every feature has its own switch, and changes take effect right away, with no reload.
+
+- **In the options:** press **Esc > Options > AddOns > Streamline**, or type `/sl`. Tick a feature to
+  turn it on, untick it to turn it off. Hover one to see what it does. If the list is longer than the
+  window, scroll it.
+- **Everything at once:** **Turn everything off** (or `/sl off`) switches every feature off and remembers
+  which ones you had on. Click it again (it then says **Turn everything back on**), or type `/sl on`, to
+  put them back. **Put back defaults** returns every option to how it was when you installed Streamline.
+- **From chat**, which also works during a fight, when the options window can't open: `/sl status` lists
+  every option with a number. `/sl toggle 3` switches option 3, and `/sl off 3` or `/sl on 3` turns it off
+  or on. A word from the option's name works too, such as `/sl off coordinates`.
+
+Turning a feature off doesn't erase anything it saved. Stats, alt data, auction prices, notes, flight
+times, your goal and your waypoint are all kept for when you turn it back on. Commands such as
+`/sl quests`, `/sl sort` and `/sl shopping` only do something when you type them, so they have no switch.
 
 ## Commands
 
@@ -139,8 +159,10 @@ see what it does.
 | `/sl sort` | Sort your bags |
 | `/sl sell` | Sell gray junk now (a vendor must be open) |
 | `/sl bagwarn 5` | Warn when you have 5 or fewer free bag slots |
-| `/sl toggle autoAccept` | Turn one option on or off (`/sl status` lists the names) |
-| `/sl status` | Show every option and your free bag slots |
+| `/sl status` | Every option with its number, whether it's on, and your free bag slots |
+| `/sl toggle 3` | Switch option 3 on or off (a word from its name works too: `/sl toggle coordinates`) |
+| `/sl off 3` / `/sl on 3` | Turn option 3 off or on |
+| `/sl off` / `/sl on` | Turn everything off, then back on the way you had it |
 | `/sl reset` | Put every option back to its default |
 | `/sl help` | List the commands in chat |
 
