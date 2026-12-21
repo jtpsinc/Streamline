@@ -138,6 +138,16 @@ Turning a feature off doesn't erase anything it saved. Stats, alt data, auction 
 times, your goal and your waypoint are all kept for when you turn it back on. Commands such as
 `/sl quests`, `/sl sort` and `/sl shopping` only do something when you type them, so they have no switch.
 
+## Sharing screenshots and files
+
+Before taking a screenshot or streaming, turn off **Show player notes** under **Social**.
+Check chat for earlier notes and close any tooltips or lists showing character names,
+realms or gold. Turning the option off keeps your saved notes.
+
+Keep your WoW `WTF` folder private. Its `SavedVariables` folders can contain character
+names, inventory and notes about other players. When reporting a bug, share only the
+relevant error text and remove account names and personal file paths first.
+
 ## Commands
 
 | Command | What it does |
