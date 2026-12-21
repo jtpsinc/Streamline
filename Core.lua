@@ -48,6 +48,7 @@ ns.defaults = {
     -- Other
     declineDuels   = false,
     quiet          = false,
+    minimapButton  = true,
 }
 
 -- On/off options, in the order the options panel shows them.
@@ -143,6 +144,10 @@ ns.options = {
     -- keep: "Turn everything off" leaves this one as it is.
     { section = "Other", key = "quiet", label = "Fewer chat messages", keep = true,
       tip = "Hides routine messages such as junk sold or repairs. Warnings still show." },
+    -- keep: so it's still there to click when everything is off.
+    { section = "Other", key = "minimapButton", label = "Minimap button", keep = true,
+      tip = "A gear button on the edge of the minimap. Click it for these options, right-click it for the "
+        .. "stats window, and drag it to move it around the minimap. Off, open the options with /sl." },
 }
 for i, opt in ipairs(ns.options) do opt.index = i end -- the number /sl status shows
 
@@ -397,13 +402,18 @@ local function FindOption(word)
     word = (word or ""):lower()
     if word == "" then return nil end
     if tonumber(word) then return ns.options[tonumber(word)] end
-    local matches = {}
+    local matches, starts = {}, {}
     for _, opt in ipairs(ns.options) do
-        if opt.key:lower() == word then return opt end
-        if opt.key:lower():find(word, 1, true) or opt.label:lower():find(word, 1, true) then
+        local key = opt.key:lower()
+        if key == word then return opt end
+        if key:sub(1, #word) == word then starts[#starts + 1] = opt end
+        if key:find(word, 1, true) or opt.label:lower():find(word, 1, true) then
             matches[#matches + 1] = opt
         end
     end
+    -- An option whose name starts with the word wins, so "minimap" means the minimap button,
+    -- not "Coordinates under the minimap".
+    if #starts == 1 then return starts[1] end
     if #matches == 1 then return matches[1] end
     return nil, matches
 end
@@ -430,7 +440,7 @@ end
 local function Help()
     ns.Print("commands:", true)
     local lines = {
-        "/sl  - open the options panel",
+        "/sl  - open the options panel (or click the gear button on the minimap)",
         "/sl stats  - show or hide the stats window",
         "/sl stats session  - start a fresh stats session (all-time stats are kept)",
         "/sl stats reset  - erase this character's all-time stats",

@@ -1,4 +1,4 @@
--- Streamline: the options panel (Esc > Options > AddOns > Streamline, or /sl).
+-- Streamline: the options panel (Esc > Options > AddOns > Streamline, /sl, or the minimap button).
 -- Every feature has a checkbox here. The same switches work from chat: /sl status, /sl toggle 3,
 -- /sl off 3, /sl on 3, and /sl off or /sl on for everything at once.
 local _, ns = ...
@@ -54,6 +54,18 @@ local function MakeScrollPage(parent)
         end)
     end
     return page
+end
+
+-- Close the options window (not during combat, when the game doesn't allow it).
+function ns.CloseOptions()
+    if InCombatLockdown() then return end
+    if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
+    if InterfaceOptionsFrame and InterfaceOptionsFrame:IsShown() then HideUIPanel(InterfaceOptionsFrame) end
+end
+
+-- True while the options window is showing Streamline's page.
+function ns.OptionsOpen()
+    return panel ~= nil and panel:IsVisible()
 end
 
 local function Button(parent, text, width)
@@ -115,12 +127,8 @@ local function Build()
         colY[col] = colY[col] - 22
     end
 
-    local function CloseOptions()
-        -- Close the options window so what we open next isn't hidden behind it.
-        if InCombatLockdown() then return end
-        if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
-        if InterfaceOptionsFrame and InterfaceOptionsFrame:IsShown() then HideUIPanel(InterfaceOptionsFrame) end
-    end
+    -- Close the options window so what we open next isn't hidden behind it.
+    local CloseOptions = ns.CloseOptions
 
     local y = math.min(colY.left, colY.right) - 14
     local statsButton = Button(page, "Open stats window", 170)

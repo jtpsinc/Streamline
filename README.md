@@ -8,7 +8,8 @@ anyway. It never moves your character, fights, or plays the game for you.
 **Hold Shift** while talking to an NPC or opening a vendor to pause Streamline for that moment, for
 example to read a quest's story text.
 
-**Every feature can be turned on or off in the game.** Type `/sl` to open the options, or see
+**Every feature can be turned on or off in the game.** Type `/sl` or click the gear button on the edge of
+the minimap to open the options, or see
 [Turning features on and off](#turning-features-on-and-off).
 
 ## What it does
@@ -116,17 +117,19 @@ All-time stats count from when you installed this version, so they start at zero
 |---|---|---|
 | Decline duels | No | Turns down duel requests. |
 | Fewer chat messages | No | Hides routine messages; warnings still show. |
+| Minimap button | Yes | A gear button on the edge of the minimap. Click it to open the options (click again to close them), right-click it to show or hide the stats window, and drag it to move it around the minimap. Hide it with `/sl off minimap`. |
 
 ## Turning features on and off
 
 Every feature has its own switch, and changes take effect right away, with no reload.
 
-- **In the options:** press **Esc > Options > AddOns > Streamline**, or type `/sl`. Tick a feature to
-  turn it on, untick it to turn it off. Hover one to see what it does. If the list is longer than the
-  window, scroll it.
+- **In the options:** click the gear button on the minimap, press **Esc > Options > AddOns > Streamline**,
+  or type `/sl`. Tick a feature to turn it on, untick it to turn it off. Hover one to see what it does.
+  If the list is longer than the window, scroll it.
 - **Everything at once:** **Turn everything off** (or `/sl off`) switches every feature off and remembers
   which ones you had on. Click it again (it then says **Turn everything back on**), or type `/sl on`, to
-  put them back. **Put back defaults** returns every option to how it was when you installed Streamline.
+  put them back. It leaves the minimap button and **Fewer chat messages** as they are. **Put back
+  defaults** returns every option to how it was when you installed Streamline.
 - **From chat**, which also works during a fight, when the options window can't open: `/sl status` lists
   every option with a number. `/sl toggle 3` switches option 3, and `/sl off 3` or `/sl on 3` turns it off
   or on. A word from the option's name works too, such as `/sl off coordinates`.
@@ -139,7 +142,7 @@ times, your goal and your waypoint are all kept for when you turn it back on. Co
 
 | Command | What it does |
 |---|---|
-| `/sl` | Open the options panel |
+| `/sl` | Open the options panel (or click the gear button on the minimap) |
 | `/sl stats` | Show or hide the stats window |
 | `/sl stats session` | Start a fresh stats session (all-time stats are kept) |
 | `/sl stats reset` | Erase this character's all-time stats (asks you to confirm) |
@@ -182,6 +185,9 @@ If it shows as "out of date" after a game patch, tick **Load out of date AddOns*
 `## Interface:` number in `Streamline.toc` to the new version.
 
 ## Troubleshooting
+
+If the **minimap button** is missing, type `/sl on minimap`. If it's hidden behind another button, drag it
+along the edge of the minimap.
 
 If the game says Streamline was **blocked from an action only available to the Blizzard UI**, find out
 which action: type `/console taintLog 1`, `/reload`, do whatever caused it again, then log out. The file
