@@ -2,3 +2,10 @@ Thumbs.db
 desktop.ini
 .DS_Store
 *.zip
+
+# WoW account and character data, including loose saved files and backups
+[Ww][Tt][Ff]/
+[Ss]aved[Vv]ariables/
+Streamline.lua
+Streamline.lua.bak
+Streamline.lua.old
