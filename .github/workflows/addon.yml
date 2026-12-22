@@ -1,0 +1,18 @@
+name: Addon checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  addon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Lua 5.1
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends lua5.1
+      - name: Check addon files and Lua syntax
+        run: python3 tests/check_addon.py
