@@ -68,6 +68,7 @@ stats suit your class or spec, so check the tooltip before swapping.
 |---|---|---|
 | Rare alert | Yes | Big on-screen message and a sound when a rare or rare-elite enemy shows up on a nameplate, as your target or under your mouse, or when a rare or treasure appears on your minimap. Each alerts once per 5 minutes. Turn on enemy nameplates (default key **V**) to catch more. Two switches: **Rare enemy nearby** and **Treasure on your minimap**. |
 | Buff and pet reminder | Yes | Out of combat, a line near the top of the screen lists long-lasting self-buffs your class knows but doesn't have up (Demon Skin, Arcane Intellect, Power Word: Fortitude...), and reminds warlocks and hunters to summon their pet. Two switches: **Missing buffs** and **Missing pet**. |
+| Old spell rank warning | Yes | Tells you when a spell on your action bars is an old rank and the highest rank you know isn't on any bar, with the bar and button to replace. It checks when you log in, learn spells or change your bars, and mentions each one once per session. Keeping a low rank on purpose is fine as long as the highest is on a bar too. Bars you've hidden aren't checked for old ranks, and spells inside macros are left alone. `/sl ranks` lists them any time. It never changes your bars. |
 
 A death recap was added in 1.3.0 and removed in 1.3.1, because it read the combat log, which WoW: Forever
 blocks for addons.
@@ -178,6 +179,7 @@ relevant error text and remove account names and personal file paths first.
 | `/sl way 45.2 67.8 [note]` / `/sl way clear` | Set or clear the waypoint arrow |
 | `/sl note Name text` / `/sl unnote Name` / `/sl notes` | Write, remove or list player notes (`target` works as a name; use `Name-Realm` for other realms) |
 | `/sl shopping` | With a profession open: skill-up recipes and the materials you need |
+| `/sl ranks` | Spells on your action bars that you know a higher rank of |
 | `/sl sort` | Sort your bags |
 | `/sl sell` | Sell gray junk now (a vendor must be open) |
 | `/sl bagwarn 5` | Warn when you have 5 or fewer free bag slots |

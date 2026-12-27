@@ -52,6 +52,7 @@ ns.defaults = {
     buffReminder   = true,
     petReminder    = true,
     groupNotes     = true,
+    rankWarn       = true,
     -- Other
     declineDuels   = false,
     screenText     = true,
@@ -198,6 +199,12 @@ ns.options = {
       tip = "Out of combat, reminds warlocks and hunters near the top of the screen when their pet isn't out." },
     { section = "Alerts", key = "groupNotes", label = "Someone you've noted joins your group",
       tip = "Shows your note in chat when a player you've written one about is in your group." },
+    { section = "Alerts", key = "rankWarn", label = "Old spell rank on your action bar",
+      idle = function()
+          if ns.CanReadRanks and not ns.CanReadRanks() then return "This game version doesn't let addons read spell ranks." end
+      end,
+      tip = "Warns you when a spell on your action bars is an old rank and the highest rank you know isn't on any "
+        .. "bar. Checks when you log in, learn spells or change your bars. /sl ranks lists them any time." },
 
     { section = "Other", key = "declineDuels", label = "Decline duel requests",
       tip = "Turns down duel requests for you." },
@@ -560,6 +567,7 @@ local function Help()
         "/sl way 45.2 67.8 [note]  /  /sl way clear  - waypoint arrow",
         "/sl note Name text  /  /sl unnote Name  /  /sl notes  - player notes ('target' works as a name; add -Realm for other realms)",
         "/sl shopping  - with a profession open: skill-up recipes and the materials you need",
+        "/sl ranks  - spells on your action bars that you know a higher rank of",
         "/sl sort  - sort your bags",
         "/sl sell  - sell gray junk (vendor must be open)",
         "/sl bagwarn <number>  - warn at this many free bag slots",
@@ -632,6 +640,8 @@ SlashCmdList.STREAMLINE = function(msg)
         ns.ShoppingCommand()
     elseif cmd == "recap" then
         ns.Print("Death recap was removed in 1.3.1: WoW: Forever doesn't let addons read the combat log.", true)
+    elseif cmd == "ranks" or cmd == "rank" then
+        ns.RanksCommand()
     elseif cmd == "sort" then
         ns.SortBags()
     elseif cmd == "sell" then
