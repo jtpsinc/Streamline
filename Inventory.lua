@@ -35,19 +35,43 @@ function ns.FreeSlots()
 end
 
 ---------------------------------------------------------------------------
--- Vendor: sell junk, then repair
+-- Vendor: sell junk, then repair, then restock.
+-- All of it belongs to one visit. When the vendor closes, or the feature is turned off, anything
+-- still waiting is cancelled, so it can't carry on at the next vendor.
 ---------------------------------------------------------------------------
-local merchantOpen = false
-local seller -- the timer selling items, while it runs
+local visits = 0  -- ns.merchantVisit is this visit's number, or nil while no vendor is open
+local seller      -- the sale in progress: { timer, manual, total, sold, earned, onDone }
+local guildRepair -- the timer checking what the guild paid for, while it runs
 
 local function StopSelling()
-    if seller then seller:Cancel() end
+    local sale = seller
     seller = nil
+    if sale then sale.timer:Cancel() end
+    return sale
 end
 
+local function AbandonSale(why)
+    local sale = StopSelling()
+    ns.Print(("Stopped selling because %s (%d of %d sold, %s)."):format(
+        why, sale.sold, sale.total, ns.Money(sale.earned)), true)
+    return sale
+end
+
+-- Turned off part-way through an automatic sale. One you asked for with /sl sell carries on.
+local function StopAutoSale()
+    if not seller or seller.manual or ns.db.sellJunk then return end
+    local sale = AbandonSale("you turned it off")
+    if sale.onDone then sale.onDone() end -- repairs and restocking have their own switches
+end
+
+ns.OnOptionChanged("sellJunk", StopAutoSale)
+
 function ns.SellJunk(manual, onDone)
-    if seller then return end
-    if not merchantOpen then
+    if seller then
+        if manual then seller.manual = true end -- you've asked for this sale now, so let it finish
+        return
+    end
+    if not ns.merchantVisit then
         if manual then ns.Print("Open a vendor first.", true) end
         return
     end
@@ -73,27 +97,25 @@ function ns.SellJunk(manual, onDone)
     end
 
     -- Sell a few at a time so the server keeps up.
-    local index, sold, earned = 0, 0, 0
-    seller = C_Timer.NewTicker(0.2, function()
-        if not merchantOpen then
-            StopSelling()
-            ns.Print(("Stopped selling because the vendor closed (%d of %d sold, %s)."):format(
-                sold, #queue, ns.Money(earned)), true)
-            return
-        end
+    local index = 0
+    local sale = { manual = manual, total = #queue, sold = 0, earned = 0, onDone = onDone }
+    seller = sale
+    sale.timer = C_Timer.NewTicker(0.2, function()
+        if not (sale.manual or ns.db.sellJunk) then return StopAutoSale() end
         for _ = 1, 6 do
             index = index + 1
             local item = queue[index]
             if not item then
                 StopSelling()
-                ns.Print(("Sold %d junk item%s for %s."):format(sold, sold == 1 and "" or "s", ns.Money(earned)))
+                ns.Print(("Sold %d junk item%s for %s."):format(
+                    sale.sold, sale.sold == 1 and "" or "s", ns.Money(sale.earned)))
                 if onDone then onDone() end
                 return
             end
             -- Only sell if the slot still holds the same item.
             if ItemAt(item.bag, item.slot) == item.link then
                 UseItem(item.bag, item.slot)
-                sold, earned = sold + 1, earned + item.value
+                sale.sold, sale.earned = sale.sold + 1, sale.earned + item.value
                 ns.Count("junkSold")
                 ns.Count("junkGold", item.value)
             end
@@ -112,22 +134,39 @@ local function PersonalRepair(cost)
     end
 end
 
+local function CancelGuildRepair()
+    if guildRepair then guildRepair:Cancel() end
+    guildRepair = nil
+end
+
+-- Turned off while waiting for the guild: never fall back to your own gold.
+ns.OnOptionChanged("autoRepair", function()
+    if not ns.db.autoRepair then CancelGuildRepair() end
+end)
+
+local function CanRepairHere() return CanMerchantRepair and CanMerchantRepair() end
+
 local function Repair()
-    if not merchantOpen or not ns.db.autoRepair then return end
-    if not (CanMerchantRepair and CanMerchantRepair()) then return end
+    if guildRepair or not ns.merchantVisit or not ns.db.autoRepair or not CanRepairHere() then return end
     local cost, canRepair = GetRepairAllCost()
     if not canRepair or not cost or cost <= 0 then return end
 
     if ns.db.guildRepair and IsInGuild() and CanGuildBankRepair and CanGuildBankRepair() then
         RepairAllItems(true)
-        C_Timer.After(0.5, function()
+        -- The bill can take a moment to clear, so look three times before using your own gold.
+        local looks = 0
+        guildRepair = C_Timer.NewTicker(0.5, function()
+            if not ns.db.autoRepair or not CanRepairHere() then return CancelGuildRepair() end
+            looks = looks + 1
             local left, still = GetRepairAllCost()
-            if still and left and left > 0 then
-                ns.Count("guildRepairGold", cost - left)
+            left = still and left or 0
+            if left > 0 and looks < 3 then return end
+            CancelGuildRepair()
+            ns.Count("guildRepairGold", math.max(cost - left, 0))
+            if left > 0 then
                 PersonalRepair(left) -- the guild couldn't cover it
             else
                 ns.Count("repairs")
-                ns.Count("guildRepairGold", cost)
                 ns.Print("Repaired everything with guild funds (" .. ns.Money(cost) .. ").")
             end
         end)
@@ -141,8 +180,19 @@ local function RepairThenRestock()
     if ns.Restock then ns.Restock() end
 end
 
+local function EndVisit()
+    ns.merchantVisit = nil
+    if seller then AbandonSale("the vendor closed") end
+    if guildRepair then
+        CancelGuildRepair()
+        ns.Print("The vendor closed before the guild repair was confirmed. Your own gold wasn't used.")
+    end
+end
+
 ns.On("MERCHANT_SHOW", function()
-    merchantOpen, ns.merchantOpen = true, true
+    EndVisit() -- in case the last vendor went away without saying so
+    visits = visits + 1
+    ns.merchantVisit = visits
     if ns.Paused() then return end
     if ns.db.sellJunk then
         ns.SellJunk(false, RepairThenRestock) -- sell first, so the gold helps pay for the rest
@@ -151,9 +201,7 @@ ns.On("MERCHANT_SHOW", function()
     end
 end)
 
-ns.On("MERCHANT_CLOSED", function()
-    merchantOpen, ns.merchantOpen = false, false
-end)
+ns.On("MERCHANT_CLOSED", EndVisit)
 
 ---------------------------------------------------------------------------
 -- Bag sorting

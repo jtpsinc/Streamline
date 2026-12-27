@@ -8,6 +8,7 @@ local life           -- this character's all-time counters (saved between sessio
 local started = false -- true once the session has begun
 local tracked = 0     -- seconds of this session counted before tracking was last switched on
 local runningSince    -- GetTime() when tracking last started; nil while it's off
+local lifeFrom = 0    -- how far into this session the all-time stats were reset; earlier time isn't theirs
 local lastXP, lastXPMax, lastMoney
 
 ---------------------------------------------------------------------------
@@ -26,8 +27,13 @@ local function Elapsed()
     return tracked + (runningSince and (GetTime() - runningSince) or 0)
 end
 
+-- The part of this session that still has to be added to the all-time total.
+local function UnsavedTime()
+    return Elapsed() - lifeFrom
+end
+
 local function RestartClock()
-    tracked = 0
+    tracked, lifeFrom = 0, 0
     runningSince = ns.db.trackStats and GetTime() or nil
 end
 
@@ -65,7 +71,7 @@ end)
 
 -- Session time is added to the all-time total when you log out or /reload.
 ns.On("PLAYER_LOGOUT", function()
-    if life then life.timePlayed = (life.timePlayed or 0) + Elapsed() end
+    if life then life.timePlayed = (life.timePlayed or 0) + UnsavedTime() end
 end)
 
 ns.On("PLAYER_XP_UPDATE", function(_, unit)
@@ -207,7 +213,7 @@ end
 -- What the window shows. Each row: label, then a function for this session and one for all time.
 -- A header with newColumn starts the right half of the window.
 ---------------------------------------------------------------------------
-local function LifeTime() return Get(life, "timePlayed") + Elapsed() end
+local function LifeTime() return Get(life, "timePlayed") + UnsavedTime() end
 local function Blank() return "" end
 
 local ROWS = {
@@ -428,7 +434,7 @@ function ns.StatsCommand(arg)
         ns.ToggleStats()
     elseif arg == "session" then
         session = {}
-        if life then life.timePlayed = Get(life, "timePlayed") + Elapsed() end
+        if life then life.timePlayed = LifeTime() end
         RestartClock()
         ns.Print("Started a new stats session.", true)
         Refresh()
@@ -437,6 +443,7 @@ function ns.StatsCommand(arg)
     elseif arg == "reset yes" then
         StreamlineCharDB.stats = NewLife()
         life = StreamlineCharDB.stats
+        lifeFrom = Elapsed()
         ns.Print("This character's all-time stats were reset.", true)
         Refresh()
     else

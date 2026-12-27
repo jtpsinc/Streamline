@@ -123,7 +123,7 @@ ns.options = {
       tip = "Gives a line for every gray item too. Off, gray items are summed up in one line." },
     { section = "Loot", key = "dropAdvice", label = "Say what to drop when bags are full",
       tip = "When your bags are full and you loot something worth keeping, points out the cheapest thing you "
-        .. "could drop. It never deletes anything." },
+        .. "could drop. Never gear, quest items or supplies, and it never deletes anything." },
 
     { section = "Stats", key = "trackStats", label = "Track your play for the stats window",
       tip = "Counts experience, gold, quests, kills, deaths and what Streamline did for you, shown in /sl stats. "
@@ -179,7 +179,8 @@ ns.options = {
       tip = "Item tooltips show the lowest price you last saw at the auction house, and when you saw it." },
     { section = "Tooltips", key = "playerNotes", label = "Show player notes in tooltips",
       tip = "Shows your notes about players when you point at them. "
-        .. "Write one with /sl note Name your note, or /sl note target your note." },
+        .. "Write one with /sl note Name your note, or /sl note target your note. "
+        .. "For someone from another realm, use Name-Realm." },
 
     { section = "Alerts", key = "questDoneAlert", label = "Quest ready to turn in",
       tip = "Tells you the moment you finish a quest's objectives." },
@@ -557,7 +558,7 @@ local function Help()
         "/sl perf  - frame rate, addon CPU and memory use, and your graphics card",
         "/sl goal 30  /  /sl goal gold 100  /  /sl goal clear  - session goal bar",
         "/sl way 45.2 67.8 [note]  /  /sl way clear  - waypoint arrow",
-        "/sl note Name text  /  /sl unnote Name  /  /sl notes  - player notes ('target' works as a name)",
+        "/sl note Name text  /  /sl unnote Name  /  /sl notes  - player notes ('target' works as a name; add -Realm for other realms)",
         "/sl shopping  - with a profession open: skill-up recipes and the materials you need",
         "/sl sort  - sort your bags",
         "/sl sell  - sell gray junk (vendor must be open)",

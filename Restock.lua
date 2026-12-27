@@ -41,18 +41,74 @@ end
 -- For the options: true when there's nothing on this character's list.
 function ns.RestockEmpty() return next(Wants()) == nil end
 
+-- For loot advice: true when this item is on this character's list.
+function ns.RestockWants(id) return Wants()[id] ~= nil end
+
+-- Orders sent to a vendor that haven't all reached your bags yet:
+-- { timer, lastArrival, orders = { [itemID] = { before, count, cost, got } }, again }
+local waiting
+local ARRIVAL_WAIT = 3 -- seconds without anything new before the rest counts as turned down
+
+-- Report and count what really arrived.
+local function FinishRestock()
+    local done = waiting
+    waiting = nil
+    done.timer:Cancel()
+
+    local bought, spent, missing = {}, 0, {}
+    for id, order in pairs(done.orders) do
+        if order.got > 0 then
+            local cost = math.floor(order.cost * order.got / order.count + 0.5)
+            spent = spent + cost
+            bought[#bought + 1] = ("%dx %s"):format(order.got, ItemLabel(id))
+            ns.Count("restocked", order.got)
+            ns.Count("restockGold", cost)
+        end
+        if order.got < order.count then
+            missing[#missing + 1] = ("%s (%d of %d arrived)"):format(ItemLabel(id), order.got, order.count)
+        end
+    end
+    table.sort(bought)
+    table.sort(missing)
+    if #bought > 0 then
+        ns.Print(("Restocked %s for %s."):format(table.concat(bought, ", "), ns.Money(spent)))
+    end
+    if #missing > 0 then
+        ns.Print("Couldn't restock everything: " .. table.concat(missing, ", ") .. ". Are your bags full?", true)
+    end
+
+    -- Another vendor was opened while these were on their way; it's safe to top up there now.
+    if done.again and done.again == ns.merchantVisit then ns.Restock() end
+end
+
+-- The game doesn't say when it turns an order down, so watch your bags instead.
+local function CheckArrivals()
+    local complete = true
+    for id, order in pairs(waiting.orders) do
+        local got = math.min((GetItemCount(id) or 0) - order.before, order.count)
+        if got > order.got then order.got, waiting.lastArrival = got, GetTime() end
+        if order.got < order.count then complete = false end
+    end
+    if complete or GetTime() - waiting.lastArrival >= ARRIVAL_WAIT then FinishRestock() end
+end
+
 function ns.Restock()
-    if not ns.db.restock or not ns.merchantOpen then return end
+    if not ns.db.restock or not ns.merchantVisit then return end
     local wants = Wants()
     if not next(wants) then return end
+    if waiting then -- don't order the same things twice
+        waiting.again = ns.merchantVisit
+        return
+    end
 
-    local bought, spent, short = {}, 0, {}
+    local orders, spent, short = {}, 0, {}
     for i = 1, (GetMerchantNumItems() or 0) do
         local id = MerchantItemID(i)
         local target = id and wants[id]
         local usesTokens = GetMerchantItemCostInfo and (GetMerchantItemCostInfo(i) or 0) > 0
         if target and not usesTokens then
-            local need = target - (GetItemCount(id) or 0)
+            local order = orders[id] or { before = GetItemCount(id) or 0, count = 0, cost = 0, got = 0 }
+            local need = target - order.before - order.count
             if need > 0 then
                 local price, perBuy, available = MerchantInfo(i)
                 price, perBuy = price or 0, math.max(perBuy or 1, 1)
@@ -74,17 +130,18 @@ function ns.Restock()
                         for _ = 1, buys do BuyMerchantItem(i) end -- each purchase is a bundle of perBuy
                     end
                     spent = spent + buys * price
-                    bought[#bought + 1] = ("%dx %s"):format(buys * perBuy, ItemLabel(id))
-                    ns.Count("restocked", buys * perBuy)
-                    ns.Count("restockGold", buys * price)
+                    order.count = order.count + buys * perBuy
+                    order.cost = order.cost + buys * price
+                    orders[id] = order
                 end
                 if buys < wanted then short[#short + 1] = ItemLabel(id) end
             end
         end
     end
 
-    if #bought > 0 then
-        ns.Print(("Restocked %s for %s."):format(table.concat(bought, ", "), ns.Money(spent)))
+    if next(orders) then
+        waiting = { orders = orders, lastArrival = GetTime() }
+        waiting.timer = C_Timer.NewTicker(0.3, CheckArrivals)
     end
     if #short > 0 then
         ns.Print("Couldn't fully restock " .. table.concat(short, ", ")

@@ -32,31 +32,32 @@ the minimap to open the options, or see
 ### Inventory
 | Feature | On by default | What happens |
 |---|---|---|
-| Sell junk | Yes | Sells all gray items when you open a vendor. |
+| Sell junk | Yes | Sells all gray items when you open a vendor. Closing the vendor or turning this off stops a sale that's under way; one you started with `/sl sell` only stops when the vendor closes. |
 | Auto-repair | Yes | Repairs everything at vendors that repair. |
-| Guild repairs | Yes | Uses guild funds first when your guild allows it, then your own gold. |
+| Guild repairs | Yes | Uses guild funds first when your guild allows it, then your own gold if part of the bill is still there after a second and a half. |
 | Faster auto-loot | Yes | Grabs loot instantly when auto-loot is on. |
 | Full-bag warning | Yes | Warns once when you're down to 3 free slots (adjustable). |
 | Bag sort | Command | `/sl sort` uses the game's own bag sort. |
-| Auto-restock | Yes, once you add items | Tops up items on your restock list whenever a vendor sells them, for example `/sl restock add [Refreshing Spring Water] 20`. Shift-click an item to put its link in chat. The list is per character; it buys only what you can afford. |
+| Auto-restock | Yes, once you add items | Tops up items on your restock list whenever a vendor sells them, for example `/sl restock add [Refreshing Spring Water] 20`. Shift-click an item to put its link in chat. The list is per character; it buys only what you can afford, and reports and counts only what reaches your bags. |
 | Alt tracker | Yes | Item tooltips show how many each of your characters has in bags and bank. `/sl alts` lists every character's gold and level. Log in to each character once, and open their bank once, to record them. Two switches: **Remember your characters' gold and items** (recording) and **Show alts' item counts in tooltips**. |
-| Mail helper | Yes | A **Collect all** button at the mailbox takes every attached gold and item. Cash-on-delivery mail is skipped. Letters with no text disappear once emptied, as with the game's own mail. Hidden if your game already has an Open All button. |
+| Mail helper | Yes | A **Collect all** button at the mailbox takes every attached gold and item. Cash-on-delivery mail is skipped. Something that won't come out is tried three times, then left in the mailbox. Letters with no text disappear once emptied, as with the game's own mail. Hidden if your game already has an Open All button. |
 | Auction prices | Yes | Remembers the lowest price of items you see while browsing the auction house, and shows it in item tooltips and in loot advice. Two switches: **Remember auction prices** (recording) and **Show auction prices in tooltips**. |
-| Profession shopping list | Command | With a profession window open, `/sl shopping` lists the recipes that can still raise your skill (orange, then yellow), the materials each needs, how many you have, and how many your other characters have. |
+| Profession shopping list | Command | With a profession window open, `/sl shopping` lists the recipes that can still raise your skill (orange, then yellow), the materials each needs, how many you have, and how many your other characters have. The total at the end counts materials that several recipes share. |
 
 ### Loot advice
 When you loot an enemy (or a chest), Streamline says in chat what to do with each item:
 
 | Advice | When |
 |---|---|
-| **EQUIP** | Gear you can use with a higher item level than what you're wearing in that slot (or the slot is empty). For rings, trinkets and one-handers it compares against the weaker of your two. |
+| **EQUIP** | Gear you can use with a higher item level than what you're wearing in that slot (or the slot is empty). For rings and trinkets it compares against the weaker of your two, and for one-handers too if you can use a weapon in each hand. |
 | **KEEP** | Quest items, consumables, crafting materials, recipes, ammo, bags, items vendors won't buy, and upgrades you're not high enough level for yet. |
 | **AUCTION** | Uncommon (green) or better items that aren't an upgrade but are Bind on Equip, so other players may buy them. |
 | **SELL** | Gear that isn't an upgrade or that you can't use, and plain vendor items. Gray junk is summed up in one line and sold automatically. |
-| **DROP** | Gray junk or low-value items when your bags are nearly full. |
+| **DROP** | Gray junk or low-value items when your bags are nearly full. Never gear, quest items or anything on your restock list. |
 
 If your bags are full and you've looted something worth keeping, it points out the cheapest gray or white
-item in your bags that you could drop. That has its own switch, **Say what to drop when bags are full**.
+item in your bags that you could drop, leaving out gear, quest items and supplies. If nothing is safe to
+drop, it suggests a vendor. That has its own switch, **Say what to drop when bags are full**.
 **It only advises: it never deletes or moves anything.**
 
 Upgrades are judged by item level, which is a good rule of thumb while leveling but doesn't know which
@@ -81,7 +82,7 @@ blocks for addons.
 ### Social
 | Feature | On by default | What happens |
 |---|---|---|
-| Player notes | Yes | `/sl note Name great tank` (or `/sl note target ...`) saves a note that shows in that player's tooltip and in chat when they join your group. `/sl notes` lists them; `/sl unnote Name` removes one. Two switches: **Show player notes in tooltips** and **Someone you've noted joins your group**. |
+| Player notes | Yes | `/sl note Name great tank` (or `/sl note target ...`) saves a note that shows in that player's tooltip and in chat when they join your group. `/sl notes` lists them; `/sl unnote Name` removes one. Notes are kept per realm: for someone from another realm, type `Name-Realm` with no spaces in the realm. Notes from before 1.9.2 didn't save the realm, so they're kept and shown as older notes. Two switches: **Show player notes in tooltips** and **Someone you've noted joins your group**. |
 
 ### Stats
 Type `/sl stats` (or click **Open stats window** in the options) for a window showing **this session**
@@ -175,7 +176,7 @@ relevant error text and remove account names and personal file paths first.
 | `/sl perf` | Frame rate, addon CPU and memory use, and your graphics card |
 | `/sl goal 30` / `/sl goal gold 100` / `/sl goal clear` | Set or clear a session goal |
 | `/sl way 45.2 67.8 [note]` / `/sl way clear` | Set or clear the waypoint arrow |
-| `/sl note Name text` / `/sl unnote Name` / `/sl notes` | Write, remove or list player notes (`target` works as a name) |
+| `/sl note Name text` / `/sl unnote Name` / `/sl notes` | Write, remove or list player notes (`target` works as a name; use `Name-Realm` for other realms) |
 | `/sl shopping` | With a profession open: skill-up recipes and the materials you need |
 | `/sl sort` | Sort your bags |
 | `/sl sell` | Sell gray junk now (a vendor must be open) |

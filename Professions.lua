@@ -78,7 +78,7 @@ function ns.ShoppingCommand()
     end)
 
     ns.Print("recipes that can raise your skill (orange = always, yellow = usually):", true)
-    local missing = {}
+    local totals = {} -- each material once, however many of these recipes use it: { name, need, have }
     for i = 1, math.min(MAX_RECIPES, #recipes) do
         local recipe = recipes[i]
         local parts = {}
@@ -88,10 +88,9 @@ function ns.ShoppingCommand()
             local color = have >= r.need and "|cff33ff33" or "|cffff5555"
             parts[#parts + 1] = ("%s%s %d/%d|r%s"):format(color, r.name or "?", have, r.need,
                 alts > 0 and (" (alts have " .. alts .. ")") or "")
-            if have < r.need then
-                local key = r.name or "?"
-                missing[key] = (missing[key] or 0) + (r.need - have)
-            end
+            local key = r.itemID or r.name or "?"
+            totals[key] = totals[key] or { name = r.name or "?", need = 0, have = have }
+            totals[key].need = totals[key].need + r.need
         end
         DEFAULT_CHAT_FRAME:AddMessage(("   %s%s|r: %s"):format(
             recipe.color == "orange" and "|cffff8040" or "|cffffff00", recipe.name, table.concat(parts, ", ")))
@@ -101,11 +100,13 @@ function ns.ShoppingCommand()
     end
 
     local list = {}
-    for name, count in pairs(missing) do list[#list + 1] = ("%dx %s"):format(count, name) end
+    for _, m in pairs(totals) do
+        if m.need > m.have then list[#list + 1] = ("%dx %s"):format(m.need - m.have, m.name) end
+    end
     table.sort(list)
     if #list > 0 then
-        DEFAULT_CHAT_FRAME:AddMessage("   To craft each of these once, you still need: " .. table.concat(list, ", ") .. ".")
+        DEFAULT_CHAT_FRAME:AddMessage("   To craft all of these once, you still need: " .. table.concat(list, ", ") .. ".")
     else
-        DEFAULT_CHAT_FRAME:AddMessage("   You have everything to craft each of these once.")
+        DEFAULT_CHAT_FRAME:AddMessage("   You have everything to craft all of these once.")
     end
 end
