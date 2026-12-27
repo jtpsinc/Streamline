@@ -38,7 +38,7 @@ end
 -- Seconds left on a quest's objectives, and whether that's only a guess from your usual pace.
 -- Returns nil when there's nothing to go on yet, or nothing left to do.
 function ns.QuestTimeLeft(questID)
-    local q = data and seen[questID]
+    local q = data and ns.db.questTiming and seen[questID]
     if not q or q.need <= q.done then return nil end
     local own, usual = data.quests[questID], data.pace[q.kind]
     local perStep, guess
@@ -64,7 +64,7 @@ end
 ---------------------------------------------------------------------------
 local function UpdateBar()
     local q = current and seen[current]
-    local show = bar and q and ns.db.questTimer and q.done < q.need
+    local show = bar and q and ns.db.questTimer and ns.db.questTiming and q.done < q.need
         and q.at and GetTime() - q.at < HIDE_AFTER
     if not show then
         if bar then bar:Hide() end
@@ -108,7 +108,7 @@ end
 
 local function Scan()
     pending = false
-    if not data then return end
+    if not data or not ns.db.questTiming then return end
     local inLog = {}
     for i = 1, (QL.GetNumQuestLogEntries() or 0) do
         local info = QL.GetInfo(i)
@@ -124,6 +124,18 @@ local function Scan()
     UpdateBar()
 end
 
+-- Timing switched off or on. Progress made while it was off isn't timed: start watching from now.
+local timing
+local function TimingChanged()
+    local on = ns.db.questTiming and true or false
+    if on == timing then return end
+    timing = on
+    wipe(seen)
+    current = nil
+    UpdateBar()
+    Scan()
+end
+
 local function Forget(questID)
     if not data or not questID then return end
     seen[questID], data.quests[questID] = nil, nil
@@ -137,6 +149,7 @@ if canRead then
         data = StreamlineCharDB.questTime or {}
         data.quests, data.pace = data.quests or {}, data.pace or {}
         StreamlineCharDB.questTime = data
+        timing = ns.db.questTiming and true or false
 
         bar = ns.CreateBar("StreamlineQuestTimerBar", "questTimerPos", -108)
         bar:SetWidth(340)
@@ -154,4 +167,5 @@ if canRead then
     ns.On("QUEST_REMOVED", function(_, questID) Forget(questID) end)
     ns.On("QUEST_TURNED_IN", function(_, questID) Forget(questID) end)
     ns.OnOptionChanged("questTimer", UpdateBar)
+    ns.OnOptionChanged("questTiming", TimingChanged)
 end

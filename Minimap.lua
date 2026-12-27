@@ -64,12 +64,17 @@ end
 local function OnClick(_, mouseButton)
     if mouseButton == "RightButton" then
         ns.ToggleStats()
-    elseif ns.OptionsOpen() and not InCombatLockdown() then
+    elseif ns.OptionsOpen() then
         -- Clicking again while Streamline's options show closes them.
         ns.CloseOptions()
     else
         ns.OpenOptions()
     end
+end
+
+-- Streamline's entry in the game's own addon menu on the minimap (named in Streamline.toc).
+function Streamline_OnAddonCompartmentClick(_, mouseButton)
+    OnClick(nil, mouseButton)
 end
 
 local function ShowTip(self)
@@ -80,7 +85,7 @@ local function ShowTip(self)
     GameTooltip:AddLine("|cffffd100Right-click|r  show or hide the stats window")
     GameTooltip:AddLine("|cffffd100Drag|r  move this button around the minimap")
     if ns.AllOff() then
-        GameTooltip:AddLine("Everything is turned off. Click to turn it back on in the options.", 1, 0.35, 0.35, true)
+        GameTooltip:AddLine("Everything is turned off. Click to open the options and turn it back on.", 1, 0.35, 0.35, true)
     end
     GameTooltip:AddLine("Hide this button with /sl off minimap.", 0.6, 0.6, 0.6)
     GameTooltip:Show()

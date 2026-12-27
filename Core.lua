@@ -11,145 +11,224 @@ ns.defaults = {
     autoTurnIn     = true,
     autoGossip     = true,
     skipTrivial    = true,
-    questDoneAlert = true,
     bestReward     = true,
-    questItemButton = true,
+    questTiming    = true,
     groupFinder    = true,
-    questTimer     = true,
     -- Inventory
     sellJunk       = true,
     autoRepair     = true,
     guildRepair    = true,
-    fastLoot       = true,
-    bagWarn        = true,
-    bagWarnAt      = 3,
     restock        = true,
+    fastLoot       = true,
     trackAlts      = true,
-    altTooltip     = true,
-    mailCollect    = true,
     auctionPrices  = true,
     -- Loot
     lootAdvice     = true,
     lootAdviceJunk = false,
-    -- Alerts
-    rareAlert      = true,
-    buffReminder   = true,
-    -- Travel
-    coords         = true,
-    waypointArrow  = true,
-    flightTimer    = true,
-    -- Social
-    playerNotes    = true,
+    dropAdvice     = true,
     -- Stats
     trackStats     = true,
     combatStats    = true,
+    -- On your screen
+    questItemButton = true,
+    questTimer     = true,
     goalBar        = true,
+    flightTimer    = true,
+    waypointArrow  = true,
+    coords         = true,
     perfBar        = true,
+    mailCollect    = true,
+    minimapButton  = true,
+    -- Tooltips
+    altTooltip     = true,
+    priceTooltip   = true,
+    playerNotes    = true,
+    -- Alerts
+    questDoneAlert = true,
+    bagWarn        = true,
+    bagWarnAt      = 3,
+    rareAlert      = true,
+    treasureAlert  = true,
+    buffReminder   = true,
+    petReminder    = true,
+    groupNotes     = true,
     -- Other
     declineDuels   = false,
+    screenText     = true,
+    sounds         = true,
     quiet          = false,
-    minimapButton  = true,
 }
 
--- On/off options, in the order the options panel shows them.
+-- Switches that used to be part of another one. The first time they load they copy that one's
+-- setting, so something you had turned off doesn't come back on.
+local SPLIT_FROM = {
+    dropAdvice    = "lootAdvice",
+    priceTooltip  = "auctionPrices",
+    treasureAlert = "rareAlert",
+    petReminder   = "buffReminder",
+    groupNotes    = "playerNotes",
+}
+
+-- On/off options, in the order the options window shows them.
+--   needs  another option (or a list, any one of which will do) this one does nothing without
+--   idle   returns why there's nothing to see right now even though it's on, or nil
+--   keep   "Turn everything off" leaves this one as it is
 ns.options = {
     { section = "Questing", key = "autoAccept", label = "Accept quests automatically",
       tip = "Accepts a quest as soon as its text opens. Hold Shift to read it first." },
     { section = "Questing", key = "autoTurnIn", label = "Turn in finished quests automatically",
       tip = "Completes quests you've finished. Stops and lets you decide when you must pick a reward or pay gold." },
     { section = "Questing", key = "autoGossip", label = "Pick quests from NPC dialog",
-      tip = "When an NPC offers quests, opens your finished ones first, then new ones, so you don't have to click through." },
-    { section = "Questing", key = "skipTrivial", label = "Ignore gray (low-level) quests",
-      tip = "Doesn't pick up quests that are too low level to give much experience." },
-    { section = "Questing", key = "questDoneAlert", label = "Alert when a quest is ready to turn in",
-      tip = "Shows a message and plays a sound the moment you finish a quest's objectives." },
+      needs = { "autoTurnIn", "autoAccept" },
+      tip = "When an NPC offers quests, opens your finished ones first, then new ones, so you don't have to click "
+        .. "through. Opens finished ones only while turning in is on, and new ones only while accepting is on." },
+    { section = "Questing", key = "skipTrivial", label = "Ignore gray (low-level) quests", needs = "autoAccept",
+      tip = "Doesn't accept quests that are too low level to give much experience. You can still accept them yourself." },
     { section = "Questing", key = "bestReward", label = "Point out the most valuable reward",
       tip = "When a quest makes you choose a reward, says which one sells for the most. You still choose." },
-    { section = "Questing", key = "questItemButton", label = "Button for usable quest items",
-      tip = "Shows a button for quest items you can use. Bind a key in Key Bindings > AddOns > Streamline. "
-        .. "Type /sl move to move it. It can't change during combat, so it updates after the fight." },
+    { section = "Questing", key = "questTiming", label = "Learn how long quests take",
+      tip = "Times each step of your quests to estimate how long the rest will take, for /sl quests, the stats "
+        .. "window and the quest time-left bar. Off, nothing is timed and what it learned is kept." },
     { section = "Questing", key = "groupFinder", label = "Spot chat about your quests",
       tip = "When someone in a chat channel (General, Looking for Group...) mentions a quest you have, "
         .. "shows their message with a link to whisper them, so you can team up." },
-    { section = "Questing", key = "questTimer", label = "Quest time-left bar",
-      tip = "Times how long each step of a quest takes you and shows about how long the rest will take. "
-        .. "The bar appears when you make progress. /sl quests shows the estimate for every quest." },
 
     { section = "Inventory", key = "sellJunk", label = "Sell gray junk at vendors",
       tip = "Sells all gray (poor quality) items when you open a vendor." },
     { section = "Inventory", key = "autoRepair", label = "Repair gear at vendors",
       tip = "Repairs everything when you open a vendor that can repair." },
-    { section = "Inventory", key = "guildRepair", label = "Use guild funds for repairs",
+    { section = "Inventory", key = "guildRepair", label = "Use guild funds for repairs", needs = "autoRepair",
       tip = "Tries guild funds first, then your own gold if the guild can't cover it." },
-    { section = "Inventory", key = "fastLoot", label = "Faster auto-loot",
-      tip = "Grabs all loot instantly when auto-loot is on, instead of waiting for the loot window." },
-    { section = "Inventory", key = "bagWarn", label = "Warn when bags are nearly full",
-      tip = "Warns once when your free bag slots drop to the limit (3 by default, change it with /sl bagwarn <number>)." },
     { section = "Inventory", key = "restock", label = "Restock items at vendors",
+      idle = function()
+          if ns.RestockEmpty and ns.RestockEmpty() then
+              return "Your restock list is empty. Add something with /sl restock add [item] 20."
+          end
+      end,
       tip = "Tops up items on your restock list (food, water, ammo, reagents) when a vendor sells them. "
         .. "Set it up with /sl restock add [item] 20. The list is per character." },
+    { section = "Inventory", key = "fastLoot", label = "Faster auto-loot",
+      tip = "Grabs all loot instantly when auto-loot is on, instead of waiting for the loot window." },
     { section = "Inventory", key = "trackAlts", label = "Remember your characters' gold and items",
       tip = "Records each character's bags, bank and gold as you play them, for /sl alts, the item tooltips "
-        .. "below and the profession shopping list. Off, nothing new is recorded and what's saved stays." },
-    { section = "Inventory", key = "altTooltip", label = "Show alts' item counts in tooltips",
-      tip = "Item tooltips show how many of that item each of your characters has in their bags and bank. "
-        .. "Log in to each character once (and open their bank) to record them. /sl alts lists their gold." },
-    { section = "Inventory", key = "mailCollect", label = "Collect-all button at mailboxes",
-      tip = "Adds a button that takes all gold and items from your mail. Cash-on-delivery mail is skipped. "
-        .. "Hidden if the game already has its own Open All button." },
+        .. "and the profession shopping list. Off, nothing new is recorded and what's saved stays." },
     { section = "Inventory", key = "auctionPrices", label = "Remember auction prices",
-      tip = "Records the lowest price of items you see at the auction house, and shows it in item tooltips "
-        .. "and loot advice." },
+      tip = "Records the lowest price of items you see at the auction house, and uses it in loot advice. "
+        .. "Off, nothing new is recorded and what's saved stays." },
 
     { section = "Loot", key = "lootAdvice", label = "Advise what to do with loot",
       tip = "When you loot something, says in chat what to do with it: EQUIP (an upgrade by item level), "
-        .. "KEEP, AUCTION, SELL or DROP. If your bags are full, points out the cheapest thing you could drop. "
-        .. "It only advises and never deletes anything." },
-    { section = "Loot", key = "lootAdviceJunk", label = "Include gray junk in loot advice",
+        .. "KEEP, AUCTION, SELL or DROP. It only advises and never deletes anything." },
+    { section = "Loot", key = "lootAdviceJunk", label = "Include gray junk in loot advice", needs = "lootAdvice",
       tip = "Gives a line for every gray item too. Off, gray items are summed up in one line." },
-
-    { section = "Alerts", key = "rareAlert", label = "Alert when a rare or treasure is near",
-      tip = "Big on-screen message and a sound when a rare enemy shows up on a nameplate, your target or "
-        .. "mouseover, or a rare or treasure appears on your minimap. Each one alerts once per 5 minutes." },
-    { section = "Alerts", key = "buffReminder", label = "Remind me of missing buffs and pet",
-      tip = "Out of combat, shows a line near the top of the screen when you're missing a long-lasting "
-        .. "self-buff your class knows (like Demon Skin or Arcane Intellect), or your pet." },
-
-    { section = "Travel", key = "coords", label = "Coordinates under the minimap",
-      tip = "Shows your map coordinates under the minimap. Use them with /sl way to set a waypoint arrow." },
-    { section = "Travel", key = "waypointArrow", label = "Waypoint arrow",
-      tip = "Shows the arrow you set with /sl way 45.2 67.8. Off, the arrow is hidden but your waypoint is kept." },
-    { section = "Travel", key = "flightTimer", label = "Flight timer",
-      tip = "Learns how long each flight route takes, then shows a countdown bar the next time you fly it." },
-
-    { section = "Social", key = "playerNotes", label = "Show player notes",
-      tip = "Shows your notes about players in their tooltip and when they join your group. "
-        .. "Write one with /sl note Name your note, or /sl note target your note." },
+    { section = "Loot", key = "dropAdvice", label = "Say what to drop when bags are full",
+      tip = "When your bags are full and you loot something worth keeping, points out the cheapest thing you "
+        .. "could drop. It never deletes anything." },
 
     { section = "Stats", key = "trackStats", label = "Track your play for the stats window",
       tip = "Counts experience, gold, quests, kills, deaths and what Streamline did for you, shown in /sl stats. "
-        .. "Off, the window keeps what it has but stops adding to it." },
-    { section = "Stats", key = "combatStats", label = "Count attacks, fights and damage",
+        .. "Session goals use it for their time estimate. Off, the window keeps what it has but stops adding to it." },
+    { section = "Stats", key = "combatStats", label = "Count attacks, fights and damage", needs = "trackStats",
       tip = "Counts the attacks you use, your fights, and your damage from the game's damage meter, "
         .. "shown in /sl stats and /sl attacks." },
-    { section = "Stats", key = "goalBar", label = "Session goal bar",
+
+    { section = "On your screen", key = "questItemButton", label = "Button for usable quest items",
+      tip = "Shows a button for quest items you can use. Bind a key in Key Bindings > AddOns > Streamline. "
+        .. "Type /sl move to move it. It can't change during combat, so it updates after the fight." },
+    { section = "On your screen", key = "questTimer", label = "Quest time-left bar", needs = "questTiming",
+      tip = "Shows your progress on a quest and about how long the rest will take. The bar appears when you make "
+        .. "progress. Drag it to move it." },
+    { section = "On your screen", key = "goalBar", label = "Session goal bar",
+      idle = function()
+          if not (StreamlineCharDB and StreamlineCharDB.goal) then
+              return "You haven't set a goal. Set one with /sl goal 30 or /sl goal gold 100."
+          end
+      end,
       tip = "Shows the progress bar for a goal you set with /sl goal 30 or /sl goal gold 100. "
         .. "Off, the bar is hidden but your goal is kept." },
-    { section = "Stats", key = "perfBar", label = "Performance line on screen",
+    { section = "On your screen", key = "flightTimer", label = "Flight timer bar",
+      tip = "Learns how long each flight route takes, then shows a countdown bar the next time you fly it. "
+        .. "The bar shows only while you're flying." },
+    { section = "On your screen", key = "waypointArrow", label = "Waypoint arrow",
+      idle = function()
+          if not (StreamlineCharDB and StreamlineCharDB.waypoint) then
+              return "You haven't set a waypoint. Set one with /sl way 45.2 67.8."
+          end
+      end,
+      tip = "Shows the arrow you set with /sl way 45.2 67.8. Off, the arrow is hidden but your waypoint is kept." },
+    { section = "On your screen", key = "coords", label = "Coordinates under the minimap",
+      tip = "Shows your map coordinates under the minimap. Use them with /sl way to set a waypoint arrow." },
+    { section = "On your screen", key = "perfBar", label = "Performance line on screen",
       tip = "Shows your frame rate and the CPU time and memory your addons use. Hover it for more, including "
         .. "your graphics card. Drag it to move it." },
+    { section = "On your screen", key = "mailCollect", label = "Collect-all button at mailboxes",
+      idle = function()
+          if OpenAllMail then return "Your game has its own Open All button at mailboxes, so this one stays hidden." end
+      end,
+      tip = "Adds a button that takes all gold and items from your mail. Cash-on-delivery mail is skipped. "
+        .. "Hidden if the game already has its own Open All button." },
+    -- keep: so it's still there to click when everything is off.
+    { section = "On your screen", key = "minimapButton", label = "Minimap button", keep = true,
+      tip = "A gear button on the edge of the minimap. Click it for these options, right-click it for the "
+        .. "stats window, and drag it to move it around the minimap. Off, open the options with /sl." },
+
+    { section = "Tooltips", key = "altTooltip", label = "Show alts' item counts in tooltips",
+      tip = "Item tooltips show how many of that item each of your characters has in their bags and bank. "
+        .. "Log in to each character once (and open their bank) to record them. /sl alts lists their gold." },
+    { section = "Tooltips", key = "priceTooltip", label = "Show auction prices in tooltips",
+      tip = "Item tooltips show the lowest price you last saw at the auction house, and when you saw it." },
+    { section = "Tooltips", key = "playerNotes", label = "Show player notes in tooltips",
+      tip = "Shows your notes about players when you point at them. "
+        .. "Write one with /sl note Name your note, or /sl note target your note." },
+
+    { section = "Alerts", key = "questDoneAlert", label = "Quest ready to turn in",
+      tip = "Tells you the moment you finish a quest's objectives." },
+    { section = "Alerts", key = "bagWarn", label = "Bags nearly full",
+      tip = "Warns once when your free bag slots drop to the limit (3 by default, change it with /sl bagwarn <number>)." },
+    { section = "Alerts", key = "rareAlert", label = "Rare enemy nearby",
+      tip = "Alerts you when a rare enemy shows up on a nameplate, your target, your mouseover or your minimap. "
+        .. "Each one alerts once per 5 minutes." },
+    { section = "Alerts", key = "treasureAlert", label = "Treasure on your minimap",
+      tip = "Alerts you when a treasure appears on your minimap. Each one alerts once per 5 minutes." },
+    { section = "Alerts", key = "buffReminder", label = "Missing buffs",
+      tip = "Out of combat, shows a line near the top of the screen when you're missing a long-lasting "
+        .. "self-buff your class knows (like Demon Skin or Arcane Intellect)." },
+    { section = "Alerts", key = "petReminder", label = "Missing pet",
+      tip = "Out of combat, reminds warlocks and hunters near the top of the screen when their pet isn't out." },
+    { section = "Alerts", key = "groupNotes", label = "Someone you've noted joins your group",
+      tip = "Shows your note in chat when a player you've written one about is in your group." },
 
     { section = "Other", key = "declineDuels", label = "Decline duel requests",
       tip = "Turns down duel requests for you." },
-    -- keep: "Turn everything off" leaves this one as it is.
+    { section = "Other", key = "screenText", label = "Big messages on screen", keep = true,
+      tip = "Shows alerts such as \"Quest ready to turn in\" in large text on screen. Off, they show only in chat." },
+    { section = "Other", key = "sounds", label = "Alert sounds", keep = true,
+      tip = "Plays a sound with quest, rare, treasure, quest chat and goal alerts. Off, they're silent." },
     { section = "Other", key = "quiet", label = "Fewer chat messages", keep = true,
       tip = "Hides routine messages such as junk sold or repairs. Warnings still show." },
-    -- keep: so it's still there to click when everything is off.
-    { section = "Other", key = "minimapButton", label = "Minimap button", keep = true,
-      tip = "A gear button on the edge of the minimap. Click it for these options, right-click it for the "
-        .. "stats window, and drag it to move it around the minimap. Off, open the options with /sl." },
 }
-for i, opt in ipairs(ns.options) do opt.index = i end -- the number /sl status shows
+
+local optionByKey = {}
+for i, opt in ipairs(ns.options) do
+    opt.index = i -- the number /sl status shows
+    optionByKey[opt.key] = opt
+end
+
+-- Why this option does nothing right now because another one is off, or nil if it can work.
+function ns.OptionNeeds(opt)
+    if not opt.needs then return nil end
+    local names = {}
+    for _, key in ipairs(type(opt.needs) == "table" and opt.needs or { opt.needs }) do
+        if ns.db[key] then return nil end
+        names[#names + 1] = '"' .. optionByKey[key].label .. '"'
+    end
+    return "Does nothing until you turn on " .. table.concat(names, " or ") .. "."
+end
+
+-- Why there's nothing to see yet even though it can work, or nil.
+function ns.OptionIdle(opt)
+    return opt.idle and opt.idle() or nil
+end
 
 ---------------------------------------------------------------------------
 -- Helpers
@@ -161,7 +240,16 @@ end
 
 function ns.Notice(msg)
     ns.Print(msg, true)
-    if UIErrorsFrame then UIErrorsFrame:AddMessage(msg, 0.3, 1, 0.3) end
+    if ns.db.screenText and UIErrorsFrame then UIErrorsFrame:AddMessage(msg, 0.3, 1, 0.3) end
+end
+
+-- Play the first of these game sounds that exists, unless "Alert sounds" is off.
+function ns.Sound(...)
+    if not ns.db.sounds or not SOUNDKIT then return end
+    for i = 1, select("#", ...) do
+        local kit = SOUNDKIT[(select(i, ...))]
+        if kit then PlaySound(kit) return end
+    end
 end
 
 -- Holding Shift pauses every automation for that moment.
@@ -383,8 +471,21 @@ end)
 ns.On("ADDON_LOADED", function(_, name)
     if name ~= ADDON then return end
     StreamlineDB = StreamlineDB or {}
+    local saved = StreamlineDB.savedChoices -- set while everything is turned off
+    for key, from in pairs(SPLIT_FROM) do
+        if StreamlineDB[key] == nil then StreamlineDB[key] = StreamlineDB[from] end
+        if saved and saved[key] == nil then saved[key] = saved[from] end
+    end
     for k, v in pairs(ns.defaults) do
-        if StreamlineDB[k] == nil then StreamlineDB[k] = v end
+        if StreamlineDB[k] == nil then
+            local opt = optionByKey[k]
+            if saved and opt and not opt.keep then
+                -- New in this version while everything is off: stay off until it's all turned back on.
+                saved[k], StreamlineDB[k] = v, false
+            else
+                StreamlineDB[k] = v
+            end
+        end
     end
     StreamlineDB.deathRecap = nil -- option removed in 1.3.1
     ns.db = StreamlineDB
@@ -435,12 +536,14 @@ local function ChangeOption(word, turnOn)
     if turnOn == nil then turnOn = not ns.db[opt.key] end
     ns.SetOption(opt.key, turnOn)
     ns.Print(("%d. %s: %s"):format(opt.index, opt.label, turnOn and "|cff33ff33ON|r" or "|cffff5555OFF|r"), true)
+    local why = turnOn and (ns.OptionNeeds(opt) or ns.OptionIdle(opt))
+    if why then ns.Print(why, true) end
 end
 
 local function Help()
     ns.Print("commands:", true)
     local lines = {
-        "/sl  - open the options panel (or click the gear button on the minimap)",
+        "/sl  - open the options window (or click the gear button on the minimap)",
         "/sl stats  - show or hide the stats window",
         "/sl stats session  - start a fresh stats session (all-time stats are kept)",
         "/sl stats reset  - erase this character's all-time stats",
@@ -481,8 +584,10 @@ local function Status()
             DEFAULT_CHAT_FRAME:AddMessage("   |cffffd100" .. section .. "|r")
         end
         local on = ns.db[opt.key]
-        DEFAULT_CHAT_FRAME:AddMessage(("   %d. %s%s|r  %s"):format(
-            opt.index, on and "|cff33ff33" or "|cffff5555", on and "ON " or "OFF", opt.label))
+        local needs = on and ns.OptionNeeds(opt)
+        DEFAULT_CHAT_FRAME:AddMessage(("   %d. %s%s|r  %s%s"):format(
+            opt.index, on and "|cff33ff33" or "|cffff5555", on and "ON " or "OFF", opt.label,
+            needs and ("  |cff999999" .. needs .. "|r") or ""))
     end
     DEFAULT_CHAT_FRAME:AddMessage(("   Bag warning at %d free slots. You have %d free now."):format(
         ns.db.bagWarnAt, ns.FreeSlots and ns.FreeSlots() or 0))

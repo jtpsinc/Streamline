@@ -58,8 +58,7 @@ local function Refresh()
     if reached then
         StreamlineCharDB.goal = nil
         ns.Notice(label .. " reached!")
-        local sound = SOUNDKIT and SOUNDKIT.UI_QUEST_ROLLING_FORWARD_01 or (SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE)
-        if sound then PlaySound(sound) end
+        ns.Sound("UI_QUEST_ROLLING_FORWARD_01", "IG_QUEST_LIST_COMPLETE")
         Refresh()
         return
     end

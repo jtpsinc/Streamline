@@ -4,10 +4,21 @@ local _, ns = ...
 ---------------------------------------------------------------------------
 -- Accepting quests
 ---------------------------------------------------------------------------
+-- Some NPCs open a quest's text right away, with no list to skip a gray quest in.
+local function IsGrayQuest()
+    if not (C_QuestLog and C_QuestLog.IsQuestTrivial and GetQuestID) then return false end
+    local ok, gray = pcall(function() return C_QuestLog.IsQuestTrivial(GetQuestID()) end)
+    return ok and gray
+end
+
 ns.On("QUEST_DETAIL", function()
     if not ns.db.autoAccept or ns.Paused() then return end
     -- Some quests are accepted by the game on their own; leave those alone.
     if QuestGetAutoAccept and QuestGetAutoAccept() then return end
+    if ns.db.skipTrivial and IsGrayQuest() then
+        ns.Print("This quest is too low level to give much experience. Accept it yourself if you want it.")
+        return
+    end
     AcceptQuest()
     ns.Count("autoAccepted")
 end)
@@ -139,8 +150,7 @@ local function ScanQuestLog()
             local before = known[id]
             if q.done and before and not before.done then
                 ns.Notice(("Quest ready to turn in: %s"):format(q.title or "?"))
-                local sound = SOUNDKIT and SOUNDKIT.IG_QUEST_LIST_COMPLETE
-                if sound then PlaySound(sound) end
+                ns.Sound("IG_QUEST_LIST_COMPLETE")
             end
         end
     end

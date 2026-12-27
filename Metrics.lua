@@ -5,7 +5,9 @@ local _, ns = ...
 
 local session = {}   -- counters since login or /reload (or /sl stats session)
 local life           -- this character's all-time counters (saved between sessions)
-local sessionStart   -- GetTime() when the session began
+local started = false -- true once the session has begun
+local tracked = 0     -- seconds of this session counted before tracking was last switched on
+local runningSince    -- GetTime() when tracking last started; nil while it's off
 local lastXP, lastXPMax, lastMoney
 
 ---------------------------------------------------------------------------
@@ -19,9 +21,24 @@ function ns.Count(key, amount)
     if life then life[key] = (life[key] or 0) + amount end
 end
 
+-- How long this session has been tracked. Time with "Track your play" off isn't included.
 local function Elapsed()
-    return sessionStart and (GetTime() - sessionStart) or 0
+    return tracked + (runningSince and (GetTime() - runningSince) or 0)
 end
+
+local function RestartClock()
+    tracked = 0
+    runningSince = ns.db.trackStats and GetTime() or nil
+end
+
+ns.OnOptionChanged("trackStats", function()
+    if not started then return end
+    if ns.db.trackStats then
+        runningSince = runningSince or GetTime()
+    else
+        tracked, runningSince = Elapsed(), nil
+    end
+end)
 
 -- For other features (session goals): this session's counters and its length in seconds.
 function ns.SessionStats()
@@ -39,15 +56,16 @@ table.insert(ns.inits, function()
 end)
 
 ns.On("PLAYER_ENTERING_WORLD", function()
-    if sessionStart then return end -- only the first time after login or /reload
-    sessionStart = GetTime()
+    if started then return end -- only the first time after login or /reload
+    started = true
+    RestartClock()
     lastXP, lastXPMax = UnitXP("player"), UnitXPMax("player")
     lastMoney = GetMoney()
 end)
 
 -- Session time is added to the all-time total when you log out or /reload.
 ns.On("PLAYER_LOGOUT", function()
-    if life and ns.db.trackStats then life.timePlayed = (life.timePlayed or 0) + Elapsed() end
+    if life then life.timePlayed = (life.timePlayed or 0) + Elapsed() end
 end)
 
 ns.On("PLAYER_XP_UPDATE", function(_, unit)
@@ -411,7 +429,7 @@ function ns.StatsCommand(arg)
     elseif arg == "session" then
         session = {}
         if life then life.timePlayed = Get(life, "timePlayed") + Elapsed() end
-        sessionStart = GetTime()
+        RestartClock()
         ns.Print("Started a new stats session.", true)
         Refresh()
     elseif arg == "reset" then

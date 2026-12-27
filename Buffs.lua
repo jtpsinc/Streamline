@@ -44,7 +44,7 @@ end
 local function Missing()
     local _, class = UnitClass("player")
     local missing = {}
-    for _, group in ipairs(BUFFS[class] or {}) do
+    for _, group in ipairs(ns.db.buffReminder and BUFFS[class] or {}) do
         local knownName, active = nil, false
         for _, id in ipairs(group) do
             local name = SpellName(id)
@@ -55,7 +55,7 @@ local function Missing()
         end
         if knownName and not active then missing[#missing + 1] = knownName end
     end
-    local petSpell = PET_SPELL[class]
+    local petSpell = ns.db.petReminder and PET_SPELL[class]
     if petSpell and Knows(petSpell) and not UnitExists("pet") and not IsMounted() then
         missing[#missing + 1] = "your pet"
     end
@@ -65,7 +65,7 @@ end
 local function Update()
     pending = false
     if not frame then return end
-    local show = ns.db.buffReminder and not InCombatLockdown() and not UnitIsDeadOrGhost("player")
+    local show = (ns.db.buffReminder or ns.db.petReminder) and not InCombatLockdown() and not UnitIsDeadOrGhost("player")
         and not UnitOnTaxi("player") and not (UnitInVehicle and UnitInVehicle("player"))
     local missing = show and select(2, pcall(Missing))
     if type(missing) == "table" and #missing > 0 then
@@ -100,3 +100,4 @@ for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "SPELL
     ns.On(event, Later)
 end
 ns.OnOptionChanged("buffReminder", Update)
+ns.OnOptionChanged("petReminder", Update)

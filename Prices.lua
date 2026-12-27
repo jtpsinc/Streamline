@@ -60,7 +60,7 @@ ns.On("AUCTION_ITEM_LIST_UPDATE", function()
 end)
 
 ns.OnItemTooltip(function(tooltip, itemID)
-    if not ns.db.auctionPrices then return end
+    if not ns.db.priceTooltip then return end
     local price, seen = ns.AuctionPrice(itemID)
     if price then
         tooltip:AddDoubleLine(("Auction price (seen %s)"):format(ns.Ago(seen)), ns.Money(price) .. " each",

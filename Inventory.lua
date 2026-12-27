@@ -214,6 +214,12 @@ local function CheckBags()
     end
 end
 
+-- Switched back on: check now, and warn again if the bags are still nearly full.
+ns.OnOptionChanged("bagWarn", function()
+    warned = false
+    CheckBags()
+end)
+
 if not ns.On("BAG_UPDATE_DELAYED", CheckBags) then
     -- Older clients: BAG_UPDATE fires in bursts, so check once per burst.
     ns.On("BAG_UPDATE", function()

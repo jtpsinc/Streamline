@@ -35,7 +35,7 @@ ns.OnUnitTooltip(function(tooltip, unit)
 end)
 
 local function CheckGroup()
-    if not ns.db.playerNotes then return end
+    if not ns.db.groupNotes then return end
     local notes = Notes()
     local present = {}
     local raid = IsInRaid()
@@ -57,6 +57,7 @@ local function CheckGroup()
 end
 
 ns.On("GROUP_ROSTER_UPDATE", function() pcall(CheckGroup) end)
+ns.OnOptionChanged("groupNotes", function() pcall(CheckGroup) end)
 
 function ns.NoteCommand(rest)
     local who, text = (rest or ""):match("^(%S*)%s*(.-)$")

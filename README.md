@@ -20,13 +20,13 @@ the minimap to open the options, or see
 | Accept quests | Yes | Accepts a quest as soon as its text opens. |
 | Turn in quests | Yes | Completes finished quests. Stops when you must pick a reward or pay gold. |
 | Pick quests from NPC dialog | Yes | Opens finished quests first, then new ones, without clicking through dialog. |
-| Ignore gray quests | Yes | Skips quests too low level to be worth much experience. |
+| Ignore gray quests | Yes | Leaves quests too low level to be worth much experience for you to accept yourself. |
 | Quest-done alert | Yes | Message and sound the moment a quest's objectives are done. |
 | Best-value reward | Yes | When you must choose a reward, says which sells for the most. You still choose. |
 | Quest item button | Yes | A button appears for quest items you can use ("use the totem near the camp"), so you don't dig through bags. Bind keys in **Key Bindings > AddOns > Streamline**; move it with `/sl move`. It can't change mid-fight, so it updates after combat. |
 | Group quest finder | Yes | When someone in a chat channel mentions a quest you have, shows their message with a **[Whisper]** link so you can team up. |
 | Quest list | Command | `/sl quests` lists your quests by zone, best experience first, with level colors, rewards and which are ready to turn in. |
-| Quest time left | Yes | Times how long each step of a quest takes you, then shows a bar with about how long the rest will take. `/sl quests` shows it for every quest with an estimate. It needs a few steps of progress first, and does not include travel. Drag the bar to move it. |
+| Quest time left | Yes | Times how long each step of a quest takes you, then shows a bar with about how long the rest will take. `/sl quests` shows it for every quest with an estimate. It needs a few steps of progress first, and does not include travel. Drag the bar to move it. Two switches: **Learn how long quests take** (the timing) and **Quest time-left bar**. |
 | Session goals | Command | `/sl goal 30` (level) or `/sl goal gold 100` shows a progress bar with an estimated time at your current pace. `/sl goal clear` removes it. Drag the bar to move it. Hide it with **Session goal bar**; the goal is kept. |
 
 ### Inventory
@@ -41,7 +41,7 @@ the minimap to open the options, or see
 | Auto-restock | Yes, once you add items | Tops up items on your restock list whenever a vendor sells them, for example `/sl restock add [Refreshing Spring Water] 20`. Shift-click an item to put its link in chat. The list is per character; it buys only what you can afford. |
 | Alt tracker | Yes | Item tooltips show how many each of your characters has in bags and bank. `/sl alts` lists every character's gold and level. Log in to each character once, and open their bank once, to record them. Two switches: **Remember your characters' gold and items** (recording) and **Show alts' item counts in tooltips**. |
 | Mail helper | Yes | A **Collect all** button at the mailbox takes every attached gold and item. Cash-on-delivery mail is skipped. Letters with no text disappear once emptied, as with the game's own mail. Hidden if your game already has an Open All button. |
-| Auction prices | Yes | Remembers the lowest price of items you see while browsing the auction house, and shows it in item tooltips and in loot advice. |
+| Auction prices | Yes | Remembers the lowest price of items you see while browsing the auction house, and shows it in item tooltips and in loot advice. Two switches: **Remember auction prices** (recording) and **Show auction prices in tooltips**. |
 | Profession shopping list | Command | With a profession window open, `/sl shopping` lists the recipes that can still raise your skill (orange, then yellow), the materials each needs, how many you have, and how many your other characters have. |
 
 ### Loot advice
@@ -56,7 +56,8 @@ When you loot an enemy (or a chest), Streamline says in chat what to do with eac
 | **DROP** | Gray junk or low-value items when your bags are nearly full. |
 
 If your bags are full and you've looted something worth keeping, it points out the cheapest gray or white
-item in your bags that you could drop. **It only advises: it never deletes or moves anything.**
+item in your bags that you could drop. That has its own switch, **Say what to drop when bags are full**.
+**It only advises: it never deletes or moves anything.**
 
 Upgrades are judged by item level, which is a good rule of thumb while leveling but doesn't know which
 stats suit your class or spec, so check the tooltip before swapping.
@@ -64,8 +65,8 @@ stats suit your class or spec, so check the tooltip before swapping.
 ### Alerts
 | Feature | On by default | What happens |
 |---|---|---|
-| Rare alert | Yes | Big on-screen message and a sound when a rare or rare-elite enemy shows up on a nameplate, as your target or under your mouse, or when a rare or treasure appears on your minimap. Each alerts once per 5 minutes. Turn on enemy nameplates (default key **V**) to catch more. |
-| Buff and pet reminder | Yes | Out of combat, a line near the top of the screen lists long-lasting self-buffs your class knows but doesn't have up (Demon Skin, Arcane Intellect, Power Word: Fortitude...), and reminds warlocks and hunters to summon their pet. |
+| Rare alert | Yes | Big on-screen message and a sound when a rare or rare-elite enemy shows up on a nameplate, as your target or under your mouse, or when a rare or treasure appears on your minimap. Each alerts once per 5 minutes. Turn on enemy nameplates (default key **V**) to catch more. Two switches: **Rare enemy nearby** and **Treasure on your minimap**. |
+| Buff and pet reminder | Yes | Out of combat, a line near the top of the screen lists long-lasting self-buffs your class knows but doesn't have up (Demon Skin, Arcane Intellect, Power Word: Fortitude...), and reminds warlocks and hunters to summon their pet. Two switches: **Missing buffs** and **Missing pet**. |
 
 A death recap was added in 1.3.0 and removed in 1.3.1, because it read the combat log, which WoW: Forever
 blocks for addons.
@@ -80,7 +81,7 @@ blocks for addons.
 ### Social
 | Feature | On by default | What happens |
 |---|---|---|
-| Player notes | Yes | `/sl note Name great tank` (or `/sl note target ...`) saves a note that shows in that player's tooltip and in chat when they join your group. `/sl notes` lists them; `/sl unnote Name` removes one. |
+| Player notes | Yes | `/sl note Name great tank` (or `/sl note target ...`) saves a note that shows in that player's tooltip and in chat when they join your group. `/sl notes` lists them; `/sl unnote Name` removes one. Two switches: **Show player notes in tooltips** and **Someone you've noted joins your group**. |
 
 ### Stats
 Type `/sl stats` (or click **Open stats window** in the options) for a window showing **this session**
@@ -104,9 +105,10 @@ and **all time** for the character you're on:
   given, upgrades spotted, items restocked and their cost, rares and treasures spotted, gold collected
   from mail, flights timed, duels declined, and an estimate of clicks saved.
 
-The **Stats** section of the options has a switch for each part: **Track your play for the stats window**,
-**Count attacks, fights and damage**, **Session goal bar** and **Performance line on screen**. With
-tracking off, the window keeps what it has but stops adding to it.
+Two switches in the **Stats** section of the options control the counting: **Track your play for the stats
+window** and **Count attacks, fights and damage**. With tracking off, the window keeps what it has but stops
+adding to it, and that time isn't counted as time played. The session goal bar and the performance line have
+their own switches under **On your screen**.
 
 A session starts when you log in or `/reload`; `/sl stats session` starts a fresh one, for example at the
 start of a farming run. Stats stay on your PC (in the game's `WTF` folder) and are never sent anywhere.
@@ -116,6 +118,8 @@ All-time stats count from when you installed this version, so they start at zero
 | Feature | On by default | What happens |
 |---|---|---|
 | Decline duels | No | Turns down duel requests. |
+| Big messages on screen | Yes | Shows alerts in large text on screen. Off, they show only in chat. |
+| Alert sounds | Yes | Plays a sound with quest, rare, treasure, quest chat and goal alerts. |
 | Fewer chat messages | No | Hides routine messages; warnings still show. |
 | Minimap button | Yes | A gear button on the edge of the minimap. Click it to open the options (click again to close them), right-click it to show or hide the stats window, and drag it to move it around the minimap. Hide it with `/sl off minimap`. |
 
@@ -123,16 +127,19 @@ All-time stats count from when you installed this version, so they start at zero
 
 Every feature has its own switch, and changes take effect right away, with no reload.
 
-- **In the options:** click the gear button on the minimap, press **Esc > Options > AddOns > Streamline**,
-  or type `/sl`. Tick a feature to turn it on, untick it to turn it off. Hover one to see what it does.
-  If the list is longer than the window, scroll it.
+- **In the options window:** type `/sl` or click the gear button on the minimap. It works during a fight
+  too. The same page is under **Esc > Options**, on the **AddOns** tab, and Streamline is in the game's own
+  addon menu on the minimap. Click a feature to turn it on or off, and hover it to see what it does. What
+  Streamline does for you is on the left; what it shows you (bars, buttons, tooltips and alerts) is on the right.
+  A gray name means it does nothing until another feature is on; hover it to see which. If the list is
+  longer than the window, scroll it.
 - **Everything at once:** **Turn everything off** (or `/sl off`) switches every feature off and remembers
   which ones you had on. Click it again (it then says **Turn everything back on**), or type `/sl on`, to
-  put them back. It leaves the minimap button and **Fewer chat messages** as they are. **Put back
-  defaults** returns every option to how it was when you installed Streamline.
-- **From chat**, which also works during a fight, when the options window can't open: `/sl status` lists
-  every option with a number. `/sl toggle 3` switches option 3, and `/sl off 3` or `/sl on 3` turns it off
-  or on. A word from the option's name works too, such as `/sl off coordinates`.
+  put them back. It leaves the minimap button, **Big messages on screen**, **Alert sounds** and **Fewer
+  chat messages** as they are. **Put back defaults** returns every option to how it was when you installed
+  Streamline.
+- **From chat:** `/sl status` lists every option with a number. `/sl toggle 3` switches option 3, and
+  `/sl off 3` or `/sl on 3` turns it off or on. A word from the option's name works too, such as `/sl off coordinates`.
 
 Turning a feature off doesn't erase anything it saved. Stats, alt data, auction prices, notes, flight
 times, your goal and your waypoint are all kept for when you turn it back on. Commands such as
@@ -140,9 +147,10 @@ times, your goal and your waypoint are all kept for when you turn it back on. Co
 
 ## Sharing screenshots and files
 
-Before taking a screenshot or streaming, turn off **Show player notes** under **Social**.
-Check chat for earlier notes and close any tooltips or lists showing character names,
-realms or gold. Turning the option off keeps your saved notes.
+Before taking a screenshot or streaming, turn off **Show player notes in tooltips** (under
+**Tooltips**) and **Someone you've noted joins your group** (under **Alerts**). Check chat for earlier
+notes and close any tooltips or lists showing character names, realms or gold. Turning these off keeps
+your saved notes.
 
 Keep your WoW `WTF` folder private. Its `SavedVariables` folders can contain character
 names, inventory and notes about other players. When reporting a bug, share only the
@@ -152,7 +160,7 @@ relevant error text and remove account names and personal file paths first.
 
 | Command | What it does |
 |---|---|
-| `/sl` | Open the options panel (or click the gear button on the minimap) |
+| `/sl` | Open the options window (or click the gear button on the minimap) |
 | `/sl stats` | Show or hide the stats window |
 | `/sl stats session` | Start a fresh stats session (all-time stats are kept) |
 | `/sl stats reset` | Erase this character's all-time stats (asks you to confirm) |

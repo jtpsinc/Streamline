@@ -119,8 +119,7 @@ local function OnChannelMessage(msg, sender)
             recent[key] = now
             ns.Print(("|cff66ccff%s|r mentioned your quest |cffffd200%s|r: \"%s\"  |Hplayer:%s|h|cff33ff33[Whisper]|r|h"):format(
                 short, title, msg, sender), true)
-            local sound = SOUNDKIT and SOUNDKIT.TELL_MESSAGE
-            if sound then PlaySound(sound) end
+            ns.Sound("TELL_MESSAGE")
             return
         end
     end

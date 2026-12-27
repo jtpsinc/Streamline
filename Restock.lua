@@ -38,6 +38,9 @@ local function MerchantInfo(i)
     return price, quantity, numAvailable
 end
 
+-- For the options: true when there's nothing on this character's list.
+function ns.RestockEmpty() return next(Wants()) == nil end
+
 function ns.Restock()
     if not ns.db.restock or not ns.merchantOpen then return end
     local wants = Wants()

@@ -20,12 +20,11 @@ local function Alert(name, text)
     lastAlert[name] = now
     ns.Count("raresSpotted")
     ns.Print(text .. WhereAmI(), true)
-    if RaidNotice_AddMessage and RaidWarningFrame then
+    if ns.db.screenText and RaidNotice_AddMessage and RaidWarningFrame then
         RaidNotice_AddMessage(RaidWarningFrame, text,
             (ChatTypeInfo and ChatTypeInfo.RAID_WARNING) or { r = 1, g = 0.5, b = 0 })
     end
-    local sound = SOUNDKIT and SOUNDKIT.RAID_WARNING
-    if sound then PlaySound(sound) end
+    ns.Sound("RAID_WARNING")
 end
 
 local function CheckUnit(unit)
@@ -44,13 +43,21 @@ ns.On("NAME_PLATE_UNIT_ADDED", function(_, unit) SafeCheck(unit) end)
 ns.On("PLAYER_TARGET_CHANGED", function() SafeCheck("target") end)
 ns.On("UPDATE_MOUSEOVER_UNIT", function() SafeCheck("mouseover") end)
 
+-- Whether to alert for a mark on the minimap. Its icon's name says if it's a rare or a treasure.
+local function WantsMark(info)
+    local icon = (info.atlasName or ""):lower()
+    if icon:find("loot", 1, true) then return ns.db.treasureAlert end
+    if icon:find("kill", 1, true) then return ns.db.rareAlert end
+    return ns.db.rareAlert or ns.db.treasureAlert -- can't tell which
+end
+
 -- Rares and treasures marked on the minimap (in game versions that have them).
 ns.On("VIGNETTE_MINIMAP_UPDATED", function(_, guid, onMinimap)
-    if not ns.db.rareAlert or not onMinimap or not guid then return end
+    if not (ns.db.rareAlert or ns.db.treasureAlert) or not onMinimap or not guid then return end
     if not (C_VignetteInfo and C_VignetteInfo.GetVignetteInfo) then return end
     pcall(function()
         local info = C_VignetteInfo.GetVignetteInfo(guid)
-        if info and info.name and info.name ~= "" then
+        if info and info.name and info.name ~= "" and WantsMark(info) then
             Alert(info.name, "On your minimap: " .. info.name)
         end
     end)

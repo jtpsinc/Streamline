@@ -118,7 +118,6 @@ function ns.AdviseItem(link, isQuestItem)
             if tooLow then
                 return "KEEP", ("upgrade once you reach level %d (%s)"):format(minLevel, vs)
             end
-            ns.Count("upgradesFound")
             return "EQUIP", "upgrade by item level: " .. vs .. ". Check the stats suit you"
         end
 
@@ -187,7 +186,8 @@ end
 local adviceGiven = false
 
 ns.On("LOOT_READY", function()
-    if adviceGiven or not ns.db.lootAdvice then return end
+    local advise, roomTip = ns.db.lootAdvice, ns.db.dropAdvice
+    if adviceGiven or not (advise or roomTip) then return end
     adviceGiven = true
 
     local grays, grayValue, needsRoom = 0, 0, false
@@ -202,20 +202,23 @@ ns.On("LOOT_READY", function()
                 grays = grays + 1
                 grayValue = grayValue + ns.SellPrice(link) * (quantity or 1)
             elseif verdict then
-                ns.Print(("%s%s|r %s%s - %s"):format(VERDICT_COLOR[verdict] or "", verdict, link,
-                    (quantity or 1) > 1 and (" x" .. quantity) or "", reason), true)
-                ns.Count("lootAdvised")
+                if advise then
+                    ns.Print(("%s%s|r %s%s - %s"):format(VERDICT_COLOR[verdict] or "", verdict, link,
+                        (quantity or 1) > 1 and (" x" .. quantity) or "", reason), true)
+                    ns.Count("lootAdvised")
+                    if verdict == "EQUIP" then ns.Count("upgradesFound") end
+                end
                 if verdict == "EQUIP" or verdict == "KEEP" or verdict == "AUCTION" then needsRoom = true end
             end
         end
     end
 
-    if grays > 0 then
+    if advise and grays > 0 then
         ns.Print(("%d gray junk item%s (%s), sells automatically at a vendor."):format(
             grays, grays == 1 and "" or "s", ns.Money(grayValue)))
     end
 
-    if needsRoom and ns.FreeSlots and ns.FreeSlots() == 0 then
+    if roomTip and needsRoom and ns.FreeSlots and ns.FreeSlots() == 0 then
         local link, value = CheapestInBags()
         if link then
             ns.Notice("Bags full!")
