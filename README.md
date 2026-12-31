@@ -25,6 +25,10 @@ the minimap to open the options, or see
 | Best-value reward | Yes | When you must choose a reward, says which sells for the most. You still choose. |
 | Quest item button | Yes | A button appears for quest items you can use ("use the totem near the camp"), so you don't dig through bags. Bind keys in **Key Bindings > AddOns > Streamline**; move it with `/sl move`. It can't change mid-fight, so it updates after combat. |
 | Group quest finder | Yes | When someone in a chat channel mentions a quest you have, shows their message with a **[Whisper]** link so you can team up. |
+| Where to go | Yes | When you accept a quest, chat says where to go: zone, coordinates, distance and direction, with a **[Point the arrow]** link. When its objectives are done, it says where to turn it in. `/sl where` lists every quest, nearest first. Switch: **Say where to go for quests**. |
+| Quest arrow | Yes | The arrow at the top of the screen points to each quest you accept, then to where you turn it in, then to the nearest quest you have left. It never replaces a waypoint or quest you picked yourself. Switch: **Point the arrow at quests for you**. |
+| Quest card | Yes | A small card for 20 seconds with what to do, where to go, the quest's own written directions ("head south past the bridge", English game only) and who gave it to you. Drag it to move it. `/sl where` and part of a quest's name brings it back. Switch: **Quest card for new and finished quests**. |
+| Quest log details | Yes | Point at a quest in your quest log to see the same. Switch: **Show where to go in the quest log**. |
 | Quest list | Command | `/sl quests` lists your quests by zone, best experience first, with level colors, rewards and which are ready to turn in. |
 | Quest time left | Yes | Times how long each step of a quest takes you, then shows a bar with about how long the rest will take. `/sl quests` shows it for every quest with an estimate. It needs a few steps of progress first, and does not include travel. Drag the bar to move it. Two switches: **Learn how long quests take** (the timing) and **Quest time-left bar**. |
 | Session goals | Command | `/sl goal 30` (level) or `/sl goal gold 100` shows a progress bar with an estimated time at your current pace. `/sl goal clear` removes it. Drag the bar to move it. Hide it with **Session goal bar**; the goal is kept. |
@@ -77,7 +81,7 @@ blocks for addons.
 | Feature | On by default | What happens |
 |---|---|---|
 | Coordinates | Yes | Your map coordinates under the minimap. |
-| Waypoint arrow | Yes, once you set one | `/sl way 45.2 67.8 Inn` points an on-screen arrow at those coordinates on your current map and shows the distance in yards. It clears itself when you arrive, or with `/sl way clear`. Drag the arrow to move it. Hidden inside dungeons, where the game hides map positions. Hide it with **Waypoint arrow**; the waypoint is kept. |
+| Waypoint arrow | Yes, once you have a quest or set one | A large arrow at the top of the screen shows which way to go and how many yards are left. It turns as you turn: green and pointing up is straight ahead, yellow is to your side, red is behind you. It points to your quests, or to coordinates on your current map with `/sl way 45.2 67.8 Inn`, which clear themselves when you arrive. `/sl way clear` clears it. Drag the arrow to move it. Hidden inside dungeons, where the game hides map positions. Hide it with **Waypoint arrow at the top of the screen**; the waypoint is kept. |
 | Flight timer | Yes | Learns how long each flight route takes, then shows a countdown bar the next time you fly that route. |
 
 ### Social
@@ -173,6 +177,8 @@ relevant error text and remove account names and personal file paths first.
 | `/sl alts forget Name` | Stop tracking a character |
 | `/sl move` | Unlock the quest item button to drag it; type it again to lock |
 | `/sl quests` | Your quests by zone with experience and gold rewards, and about how long each will take |
+| `/sl where` | Where to go for every quest, nearest first |
+| `/sl where wolves` | What to do and where to go for one quest (part of its name) |
 | `/sl attacks` | Attacks by spell, fights and damage this session |
 | `/sl perf` | Frame rate, addon CPU and memory use, and your graphics card |
 | `/sl goal 30` / `/sl goal gold 100` / `/sl goal clear` | Set or clear a session goal |
@@ -199,7 +205,7 @@ relevant error text and remove account names and personal file paths first.
    an addon whose folder name matches its `.toc` file.
 3. Move it to `World of Warcraft\_forever_\Interface\AddOns\`, so you end up with
    `...\AddOns\Streamline\Streamline.toc`.
-4. Restart the game or type `/reload`, then make sure Streamline is ticked in the AddOns list on the
+4. Restart the game (after an update too: `/reload` doesn't load new files), then make sure Streamline is ticked in the AddOns list on the
    character select screen.
 
 If it shows as "out of date" after a game patch, tick **Load out of date AddOns**, or change the

@@ -145,12 +145,15 @@ local function ScanQuestLog()
         end
     end
 
-    if known and ns.db.questDoneAlert then
+    if known then
         for id, q in pairs(now) do
             local before = known[id]
             if q.done and before and not before.done then
-                ns.Notice(("Quest ready to turn in: %s"):format(q.title or "?"))
-                ns.Sound("IG_QUEST_LIST_COMPLETE")
+                if ns.db.questDoneAlert then
+                    ns.Notice(("Quest ready to turn in: %s"):format(q.title or "?"))
+                    ns.Sound("IG_QUEST_LIST_COMPLETE")
+                end
+                if ns.QuestFinished then ns.QuestFinished(id) end -- where to turn it in
             end
         end
     end

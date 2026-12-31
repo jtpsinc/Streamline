@@ -154,7 +154,7 @@ UpdateBar = function()
 end
 
 table.insert(ns.inits, function()
-    bar = ns.CreateBar("StreamlinePerfBar", "perfPos", -12)
+    bar = ns.CreateBar("StreamlinePerfBar", "perfPos", -12, true)
     bar:SetWidth(330)
     bar.bar:SetValue(0)
     bar:SetScript("OnEnter", function(self)

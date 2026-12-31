@@ -1,12 +1,14 @@
--- Streamline: coordinates on the minimap, and a waypoint arrow.
+-- Streamline: coordinates on the minimap, and a waypoint arrow at the top of the screen.
 --   /sl way 45.2 67.8 Some note    point an arrow at those coordinates on your current map
 --   /sl way clear
+-- The arrow can also point to a quest, see QuestGuide.lua.
 -- Map positions aren't available inside dungeons, so both hide there.
 local _, ns = ...
 
 local coordsFrame, coordsText
-local arrowFrame, arrow, arrowText
-local ARRIVED_YARDS = 8
+local arrowFrame, arrow, distanceText, noteText
+local bearing            -- which way the target is, counter-clockwise from north, or nil if that's unknown
+local ARROW_ROOM = 100   -- how far the bars below move down while the arrow is at the top of the screen
 
 local function PlayerMapPos(mapID)
     if not (C_Map and C_Map.GetPlayerMapPosition) then return end
@@ -17,6 +19,7 @@ local function PlayerMapPos(mapID)
         if x and y and (x > 0 or y > 0) then return x, y, mapID end
     end
 end
+ns.PlayerMapPos = PlayerMapPos
 
 ---------------------------------------------------------------------------
 -- Minimap coordinates
@@ -55,38 +58,98 @@ local function Offset(mapID, px, py, tx, ty)
     end
 end
 
-local function ClearWaypoint(quiet)
+-- Yards north and west from you to a spot on any map, or nil and "continent" if it's across the sea.
+function ns.YardsTo(mapID, x, y)
+    local px, py = PlayerMapPos(mapID)
+    if px then
+        local north, west = Offset(mapID, px, py, x, y)
+        if north then return north, west end
+    end
+    -- You're on another map, so compare places in the world instead.
+    if not (C_Map and C_Map.GetWorldPosFromMapPos and CreateVector2D) then return nil end
+    local hx, hy, here = PlayerMapPos()
+    if not hx then return nil end
+    local myContinent, me = C_Map.GetWorldPosFromMapPos(here, CreateVector2D(hx, hy))
+    local continent, there = C_Map.GetWorldPosFromMapPos(mapID, CreateVector2D(x, y))
+    if not me or not there then return nil end
+    if myContinent ~= continent then return nil, "continent" end
+    local mx, my = me:GetXY()
+    local tx, ty = there:GetXY()
+    return tx - mx, ty - my -- world x points north, world y points west
+end
+
+local function ShowArrow()
+    local wp = Waypoint()
+    if not arrowFrame then return end
+    local show = ns.db.waypointArrow and wp ~= nil
+    arrowFrame:SetShown(show)
+    ns.ReserveTop(show and not ns.db.arrowPos and ARROW_ROOM or 0)
+end
+
+-- wp = { map, x, y, note } or nil to clear it. For a quest also quest = its ID, done = ready to turn in,
+-- auto = Streamline picked it, not you.
+function ns.SetWaypoint(wp)
     StreamlineCharDB = StreamlineCharDB or {}
-    StreamlineCharDB.waypoint = nil
-    if arrowFrame then arrowFrame:Hide() end
+    StreamlineCharDB.waypoint = wp
+    ShowArrow()
+end
+
+ns.GetWaypoint = Waypoint
+
+-- The waypoint, if it's one for a quest.
+function ns.QuestWaypoint()
+    local wp = StreamlineCharDB and StreamlineCharDB.waypoint
+    return wp and wp.quest and wp or nil
+end
+
+local function ClearWaypoint(quiet)
+    ns.SetWaypoint(nil)
     if not quiet then ns.Print("Waypoint cleared.", true) end
 end
 
-local function UpdateArrow()
+-- How close counts as there, and how far you have to go for the arrow to come back.
+-- A quest's objectives are spread around its spot on the map, so that's a wider area.
+local function Radius(wp)
+    if wp.quest and not wp.done then return 25, 60 end
+    return 8, 20
+end
+
+-- Where the target is from here. Runs a few times a second.
+local function Locate()
+    bearing = nil
     local wp = Waypoint()
-    if not wp then arrowFrame:Hide() return end
-    local ok, err = pcall(function()
-        local px, py = PlayerMapPos(wp.map)
-        local facing = GetPlayerFacing and GetPlayerFacing()
-        if not px or not facing then
-            arrow:Hide()
-            arrowText:SetText((wp.note or "Waypoint") .. "\n(not on this map)")
-            return
-        end
-        local north, west = Offset(wp.map, px, py, wp.x, wp.y)
-        if not north then arrow:Hide() return end
-        local yards = math.floor(math.sqrt(north * north + west * west))
-        if yards < ARRIVED_YARDS then
-            ns.Notice("You've arrived" .. (wp.note and (": " .. wp.note) or "") .. ".")
-            ClearWaypoint(true)
-            return
-        end
-        -- Angles count counter-clockwise from north, same as GetPlayerFacing().
-        arrow:SetRotation(math.atan2(west, north) - facing)
-        arrow:Show()
-        arrowText:SetText(("%s\n%d yards"):format(wp.note or "Waypoint", yards))
-    end)
-    if not ok then arrow:Hide() end
+    if not wp then ShowArrow() return end
+    noteText:SetText(wp.note or "Waypoint")
+    local north, west = ns.YardsTo(wp.map, wp.x, wp.y)
+    if not north then
+        distanceText:SetText(west == "continent" and "On another continent" or "Not on this map")
+        return
+    end
+    local yards = math.floor(math.sqrt(north * north + west * west) + 0.5)
+    local near, away = Radius(wp)
+    if yards < (wp.arrived and away or near) then
+        if not wp.told then ns.Notice("You've arrived" .. (wp.note and (": " .. wp.note) or "") .. ".") end
+        if not wp.quest then ClearWaypoint(true) return end
+        -- A quest stays: next, the arrow points to where to turn it in.
+        wp.arrived, wp.told = true, true
+        distanceText:SetText("You're here")
+        return
+    end
+    wp.arrived = nil
+    distanceText:SetText(ns.Num(yards) .. " yards")
+    bearing = math.atan2(west, north)
+end
+
+-- Turn the arrow to match the way you're facing. Runs every frame, so it turns as smoothly as you do.
+local function Turn()
+    local facing = bearing and GetPlayerFacing and GetPlayerFacing()
+    arrow:SetShown(facing and true or false)
+    if not facing then return end
+    local turn = bearing - facing -- GetPlayerFacing() counts counter-clockwise from north too
+    arrow:SetRotation(turn)
+    -- 0 is straight ahead (green), 1 is to your side (yellow), 2 is behind you (red).
+    local off = math.abs((turn + math.pi) % (2 * math.pi) - math.pi) / (math.pi / 2)
+    arrow:SetVertexColor(math.min(1, off), math.min(1, 2 - off), 0.1)
 end
 
 function ns.WayCommand(rest)
@@ -106,19 +169,15 @@ function ns.WayCommand(rest)
         ns.Print("Can't place a waypoint here (no map for this area).", true)
         return
     end
-    StreamlineCharDB = StreamlineCharDB or {}
-    StreamlineCharDB.waypoint = { map = mapID, x = x / 100, y = y / 100, note = note ~= "" and note or nil }
-    arrowFrame:SetShown(ns.db.waypointArrow)
-    ns.Print(("Waypoint set at %.1f, %.1f%s. Drag the arrow to move it."):format(x, y,
+    ns.SetWaypoint({ map = mapID, x = x / 100, y = y / 100, note = note ~= "" and note or nil })
+    ns.Print(("Waypoint set at %.1f, %.1f%s. Follow the arrow at the top of your screen."):format(x, y,
         note ~= "" and (" (" .. note .. ")") or ""), true)
     if not ns.db.waypointArrow then
-        ns.Print("The waypoint arrow is turned off. Type /sl on arrow to show it.", true)
+        ns.Print("The waypoint arrow is turned off. Type /sl on waypoint to show it.", true)
     end
 end
 
-ns.OnOptionChanged("waypointArrow", function()
-    if arrowFrame then arrowFrame:SetShown(ns.db.waypointArrow and Waypoint() ~= nil) end
-end)
+ns.OnOptionChanged("waypointArrow", ShowArrow)
 -- A hidden frame doesn't run its once-a-moment update, so this also stops the coordinate checks.
 ns.OnOptionChanged("coords", function()
     if coordsFrame then coordsFrame:SetShown(ns.db.coords) end
@@ -140,7 +199,7 @@ table.insert(ns.inits, function()
 
     -- The arrow.
     arrowFrame = CreateFrame("Frame", "StreamlineArrow", UIParent)
-    arrowFrame:SetSize(60, 90)
+    arrowFrame:SetSize(90, 104)
     arrowFrame:SetClampedToScreen(true)
     arrowFrame:SetMovable(true)
     arrowFrame:EnableMouse(true)
@@ -150,20 +209,29 @@ table.insert(ns.inits, function()
         self:StopMovingOrSizing()
         local point, _, relPoint, px, py = self:GetPoint()
         ns.db.arrowPos = { point, relPoint, px, py }
+        ShowArrow() -- the bars don't need to make room for it anymore
     end)
     local pos = ns.db.arrowPos
     if pos then arrowFrame:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
-    else arrowFrame:SetPoint("TOP", UIParent, "TOP", 0, -150) end
+    else arrowFrame:SetPoint("TOP", UIParent, "TOP", 0, -32) end -- just under the performance line
     arrow = arrowFrame:CreateTexture(nil, "ARTWORK")
-    arrow:SetTexture("Interface\\Minimap\\MinimapArrow")
-    arrow:SetSize(48, 48)
+    arrow:SetTexture("Interface\\AddOns\\" .. ns.name .. "\\Arrow") -- Arrow.tga, pointing up
+    arrow:SetSize(72, 72)
     arrow:SetPoint("TOP")
-    arrowText = arrowFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    arrowText:SetPoint("TOP", arrow, "BOTTOM", 0, -2)
-    local arrowElapsed = 0
+    distanceText = arrowFrame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    distanceText:SetPoint("TOP", arrowFrame, "TOP", 0, -74)
+    noteText = arrowFrame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    noteText:SetPoint("TOP", distanceText, "BOTTOM", 0, -2)
+    noteText:SetWidth(280)
+    noteText:SetWordWrap(false) -- long quest names get cut off instead of wrapping
+    local sinceLocate = 1 -- look right away the first time
     arrowFrame:SetScript("OnUpdate", function(_, dt)
-        arrowElapsed = arrowElapsed + dt
-        if arrowElapsed >= 0.05 then arrowElapsed = 0; UpdateArrow() end
+        sinceLocate = sinceLocate + dt
+        if sinceLocate >= 0.1 then
+            sinceLocate = 0
+            pcall(Locate)
+        end
+        if not pcall(Turn) then arrow:Hide() end
     end)
-    arrowFrame:SetShown(ns.db.waypointArrow and Waypoint() ~= nil)
+    ShowArrow()
 end)

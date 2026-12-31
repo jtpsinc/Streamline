@@ -14,6 +14,8 @@ ns.defaults = {
     bestReward     = true,
     questTiming    = true,
     groupFinder    = true,
+    questGuide     = true,
+    questArrow     = true,
     -- Inventory
     sellJunk       = true,
     autoRepair     = true,
@@ -30,6 +32,7 @@ ns.defaults = {
     trackStats     = true,
     combatStats    = true,
     -- On your screen
+    questCard      = true,
     questItemButton = true,
     questTimer     = true,
     goalBar        = true,
@@ -40,6 +43,7 @@ ns.defaults = {
     mailCollect    = true,
     minimapButton  = true,
     -- Tooltips
+    questTooltip   = true,
     altTooltip     = true,
     priceTooltip   = true,
     playerNotes    = true,
@@ -70,6 +74,12 @@ local SPLIT_FROM = {
     groupNotes    = "playerNotes",
 }
 
+local function NoQuestPlaces()
+    if ns.CanLocateQuests and not ns.CanLocateQuests() then
+        return "This game version doesn't share quest locations with addons."
+    end
+end
+
 -- On/off options, in the order the options window shows them.
 --   needs  another option (or a list, any one of which will do) this one does nothing without
 --   idle   returns why there's nothing to see right now even though it's on, or nil
@@ -93,6 +103,14 @@ ns.options = {
     { section = "Questing", key = "groupFinder", label = "Spot chat about your quests",
       tip = "When someone in a chat channel (General, Looking for Group...) mentions a quest you have, "
         .. "shows their message with a link to whisper them, so you can team up." },
+    { section = "Questing", key = "questGuide", label = "Say where to go for quests", idle = NoQuestPlaces,
+      tip = "When you accept a quest, chat says where to go: the zone, coordinates, distance and direction. When it's "
+        .. "done, where to turn it in. Click the link to point the arrow there. /sl where lists every quest." },
+    { section = "Questing", key = "questArrow", label = "Point the arrow at quests for you", needs = "waypointArrow",
+      idle = NoQuestPlaces,
+      tip = "The arrow at the top of the screen points to each quest you accept, then to where you turn it in, then "
+        .. "to the nearest quest you have left. It never replaces a waypoint or quest you picked yourself. Off, "
+        .. "it only points where you tell it to." },
 
     { section = "Inventory", key = "sellJunk", label = "Sell gray junk at vendors",
       tip = "Sells all gray (poor quality) items when you open a vendor." },
@@ -133,6 +151,10 @@ ns.options = {
       tip = "Counts the attacks you use, your fights, and your damage from the game's damage meter, "
         .. "shown in /sl stats and /sl attacks." },
 
+    { section = "On your screen", key = "questCard", label = "Quest card for new and finished quests", idle = NoQuestPlaces,
+      tip = "Shows a card for 20 seconds with what to do, where to go, the quest's own written directions and who "
+        .. "gave it to you. It stays while your mouse is on it. Drag it to move it. /sl where and part of a "
+        .. "quest's name brings it back." },
     { section = "On your screen", key = "questItemButton", label = "Button for usable quest items",
       tip = "Shows a button for quest items you can use. Bind a key in Key Bindings > AddOns > Streamline. "
         .. "Type /sl move to move it. It can't change during combat, so it updates after the fight." },
@@ -150,13 +172,15 @@ ns.options = {
     { section = "On your screen", key = "flightTimer", label = "Flight timer bar",
       tip = "Learns how long each flight route takes, then shows a countdown bar the next time you fly it. "
         .. "The bar shows only while you're flying." },
-    { section = "On your screen", key = "waypointArrow", label = "Waypoint arrow",
+    { section = "On your screen", key = "waypointArrow", label = "Waypoint arrow at the top of the screen",
       idle = function()
           if not (StreamlineCharDB and StreamlineCharDB.waypoint) then
-              return "You haven't set a waypoint. Set one with /sl way 45.2 67.8."
+              return "You haven't set a waypoint. Set one with /sl way 45.2 67.8, or /sl where for a quest."
           end
       end,
-      tip = "Shows the arrow you set with /sl way 45.2 67.8. Off, the arrow is hidden but your waypoint is kept." },
+      tip = "Shows which way to go to your quest, or to a spot you set with /sl way 45.2 67.8, and how far it is. "
+        .. "It turns as you turn: green and pointing up means straight ahead, red means behind you. Drag it to "
+        .. "move it. Off, the arrow is hidden but your waypoint is kept." },
     { section = "On your screen", key = "coords", label = "Coordinates under the minimap",
       tip = "Shows your map coordinates under the minimap. Use them with /sl way to set a waypoint arrow." },
     { section = "On your screen", key = "perfBar", label = "Performance line on screen",
@@ -173,6 +197,8 @@ ns.options = {
       tip = "A gear button on the edge of the minimap. Click it for these options, right-click it for the "
         .. "stats window, and drag it to move it around the minimap. Off, open the options with /sl." },
 
+    { section = "Tooltips", key = "questTooltip", label = "Show where to go in the quest log", idle = NoQuestPlaces,
+      tip = "Point at a quest in your quest log to see where to go, how far it is and who gave it to you." },
     { section = "Tooltips", key = "altTooltip", label = "Show alts' item counts in tooltips",
       tip = "Item tooltips show how many of that item each of your characters has in their bags and bank. "
         .. "Log in to each character once (and open their bank) to record them. /sl alts lists their gold." },
@@ -412,8 +438,25 @@ else
     end)
 end
 
--- A small movable bar used by session goals and the flight timer.
-function ns.CreateBar(name, posKey, defaultY)
+-- What shows near the top of the screen hangs from here, so it can make room for the waypoint arrow.
+local topAnchor
+function ns.TopAnchor()
+    if not topAnchor then
+        topAnchor = CreateFrame("Frame", nil, UIParent)
+        topAnchor:SetSize(1, 1)
+        topAnchor:SetPoint("TOP", UIParent, "TOP", 0, 0)
+    end
+    return topAnchor
+end
+
+function ns.ReserveTop(height)
+    local anchor = ns.TopAnchor()
+    anchor:ClearAllPoints()
+    anchor:SetPoint("TOP", UIParent, "TOP", 0, -height)
+end
+
+-- A small movable bar used by session goals and the flight timer. fixed: doesn't make room for the arrow.
+function ns.CreateBar(name, posKey, defaultY, fixed)
     local f = CreateFrame("Frame", name, UIParent)
     f:SetSize(260, 18)
     f:SetClampedToScreen(true)
@@ -427,7 +470,8 @@ function ns.CreateBar(name, posKey, defaultY)
         ns.db[posKey] = { point, relPoint, x, y }
     end)
     local pos = ns.db[posKey]
-    if pos then f:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else f:SetPoint("TOP", UIParent, "TOP", 0, defaultY) end
+    if pos then f:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
+    else f:SetPoint("TOP", fixed and UIParent or ns.TopAnchor(), "TOP", 0, defaultY) end
 
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
@@ -561,6 +605,8 @@ local function Help()
         "/sl alts forget <name>  - stop tracking a character",
         "/sl move  - unlock or lock the quest item button so you can drag it",
         "/sl quests  - your quests by zone with their experience and gold, and about how long each will take",
+        "/sl where  - where to go for every quest, nearest first",
+        "/sl where <part of a quest's name>  - what to do and where to go for that quest",
         "/sl attacks  - attacks, fights and damage this session",
         "/sl perf  - frame rate, addon CPU and memory use, and your graphics card",
         "/sl goal 30  /  /sl goal gold 100  /  /sl goal clear  - session goal bar",
@@ -622,6 +668,8 @@ SlashCmdList.STREAMLINE = function(msg)
         ns.ToggleMover()
     elseif cmd == "quests" or cmd == "q" then
         ns.QuestsCommand()
+    elseif cmd == "where" or cmd == "quest" then
+        ns.WhereCommand(rest)
     elseif cmd == "attacks" or cmd == "combat" then
         ns.AttacksCommand()
     elseif cmd == "perf" or cmd == "performance" then
