@@ -8,7 +8,7 @@ local _, ns = ...
 local coordsFrame, coordsText
 local arrowFrame, arrow, distanceText, noteText
 local bearing            -- which way the target is, counter-clockwise from north, or nil if that's unknown
-local ARROW_ROOM = 100   -- how far the bars below move down while the arrow is at the top of the screen
+local ARROW_HEIGHT = 104
 
 local function PlayerMapPos(mapID)
     if not (C_Map and C_Map.GetPlayerMapPosition) then return end
@@ -78,6 +78,12 @@ function ns.YardsTo(mapID, x, y)
     return tx - mx, ty - my -- world x points north, world y points west
 end
 
+-- How many yards away a spot is in a straight line, or nil if that can't be told from here.
+function ns.Yards(mapID, x, y)
+    local north, west = ns.Try(ns.YardsTo, mapID, x, y)
+    return north and math.sqrt(north * north + west * west) or nil
+end
+
 -- A target that goes first for now, such as your body. It isn't saved, and your waypoint is kept.
 local detour
 local function Target() return detour or Waypoint() end
@@ -87,8 +93,10 @@ local function ShowArrow()
     if not arrowFrame then return end
     local show = ns.db.waypointArrow and wp ~= nil
     arrowFrame:SetShown(show)
-    ns.ReserveTop(show and not ns.db.arrowPos and ARROW_ROOM or 0)
+    -- What hangs below the arrow makes room for it while it's at the top of the screen.
+    ns.ReserveTop(show and not ns.db.arrowPos and ARROW_HEIGHT * ns.Scale("arrowSize") - 4 or 0)
 end
+ns.OnOptionChanged("arrowSize", ShowArrow)
 
 -- wp = { map, x, y, note } or nil to clear it. For a quest also quest = its ID, done = ready to turn in,
 -- auto = Streamline picked it, not you.
@@ -262,7 +270,7 @@ table.insert(ns.inits, function()
 
     -- The arrow.
     arrowFrame = CreateFrame("Frame", "StreamlineArrow", UIParent)
-    arrowFrame:SetSize(90, 104)
+    arrowFrame:SetSize(90, ARROW_HEIGHT)
     arrowFrame:SetClampedToScreen(true)
     arrowFrame:SetMovable(true)
     arrowFrame:EnableMouse(true)
@@ -286,9 +294,7 @@ table.insert(ns.inits, function()
         GameTooltip:Show()
     end)
     arrowFrame:SetScript("OnLeave", GameTooltip_Hide)
-    local pos = ns.db.arrowPos
-    if pos then arrowFrame:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
-    else arrowFrame:SetPoint("TOP", UIParent, "TOP", 0, -32) end -- just under the performance line
+    ns.Sized(arrowFrame, "arrowSize", "arrowPos", function() return UIParent, ns.BelowPerfLine() + 2 end)
     arrow = arrowFrame:CreateTexture(nil, "ARTWORK")
     arrow:SetTexture("Interface\\AddOns\\" .. ns.name .. "\\Arrow") -- Arrow.tga, pointing up
     arrow:SetSize(72, 72)

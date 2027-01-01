@@ -151,7 +151,7 @@ if canRead then
         StreamlineCharDB.questTime = data
         timing = ns.db.questTiming and true or false
 
-        bar = ns.CreateBar("StreamlineQuestTimerBar", "questTimerPos", -108)
+        bar = ns.CreateBar("StreamlineQuestTimerBar", "questTimerPos", 3)
         bar:SetWidth(340)
         bar.bar:SetStatusBarColor(0.9, 0.7, 0.1)
         bar.text:SetWidth(330)

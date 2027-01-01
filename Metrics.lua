@@ -214,6 +214,10 @@ end
 -- A header with newColumn starts the right half of the window.
 ---------------------------------------------------------------------------
 local function LifeTime() return Get(life, "timePlayed") + UnsavedTime() end
+
+-- For the level recap: this character's all-time counters and time played.
+function ns.LifeStats() return life, LifeTime() end
+
 local function Blank() return "" end
 
 local ROWS = {
@@ -444,6 +448,7 @@ function ns.StatsCommand(arg)
         StreamlineCharDB.stats = NewLife()
         life = StreamlineCharDB.stats
         lifeFrom = Elapsed()
+        if ns.StartLevel then ns.StartLevel(true) end -- its recap counts from these
         ns.Print("This character's all-time stats were reset.", true)
         Refresh()
     else

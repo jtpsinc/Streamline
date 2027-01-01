@@ -163,15 +163,18 @@ local function CanLearn(level)
     return Sorted(ready), nextLevel, nextLevel and Sorted(later, nextLevel) or {}
 end
 
+local function HasPlace(trainer) return trainer.map and trainer.x and trainer.y and true or false end
+
 -- The trainer who teaches the most of these, and of those the nearest. Without any, the nearest of all.
-local function BestTrainer(spells)
+-- onMap: only those whose place is known, for the arrow. Returns the name, the trainer and how many.
+local function BestTrainer(spells, onMap)
     local best, bestCount, bestYards
     for name, trainer in pairs(Trainers()) do
         local count = 0
         for _, s in ipairs(spells) do if trainer.list and trainer.list[s.key] then count = count + 1 end end
-        if count > 0 or #spells == 0 then
+        if (count > 0 or #spells == 0) and (HasPlace(trainer) or not onMap) then
             local yards = math.huge
-            if trainer.map and trainer.x and ns.YardsTo then
+            if HasPlace(trainer) and ns.YardsTo then
                 local ok, north, west = pcall(ns.YardsTo, trainer.map, trainer.x, trainer.y)
                 if ok and north then yards = math.sqrt(north * north + west * west) end
             end
@@ -180,7 +183,7 @@ local function BestTrainer(spells)
             end
         end
     end
-    return best, best and Trainers()[best]
+    return best, best and Trainers()[best], bestCount
 end
 
 local function Names(spells)
@@ -200,12 +203,19 @@ end
 
 
 local function Describe(spells)
-    local name, trainer = BestTrainer(spells)
+    local name = BestTrainer(spells)
+    local onMap, _, count = BestTrainer(spells, true)
+    local arrow = ""
+    if onMap then
+        -- The arrow may have to go to someone else, if it isn't known where the best one is.
+        if onMap ~= name then arrow = (" %s teaches %d of them."):format(onMap, count) end
+        arrow = arrow .. " " .. ns.Link("train", 0, "Point the arrow")
+    end
     local cost, money = Cost(spells), GetMoney()
     return ("%s to learn from %s: %s.%s%s"):format(
         #spells == 1 and "1 spell" or (#spells .. " spells"), name or "your trainer", Names(spells),
         cost > 0 and (" Cost: " .. ns.Money(cost) .. (money < cost and (" (you have " .. ns.Money(money) .. ")") or "") .. ".") or "",
-        trainer and trainer.map and (" " .. ns.Link("train", 0, "Point the arrow")) or "")
+        arrow)
 end
 
 ---------------------------------------------------------------------------
@@ -250,8 +260,8 @@ function ns.PointToTrainer()
         return
     end
     local spells, _, later = CanLearn(UnitLevel("player"))
-    local name, trainer = BestTrainer(#spells > 0 and spells or later)
-    if not trainer or not trainer.map then
+    local name, trainer = BestTrainer(#spells > 0 and spells or later, true)
+    if not trainer then
         ns.Print("Streamline doesn't know where your trainer is yet. Visit them once to remember it.", true)
         return
     end

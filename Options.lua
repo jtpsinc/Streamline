@@ -9,7 +9,7 @@ local window    -- Streamline's own options window
 local gamePage  -- the page in the game's options
 local content   -- both pages; shown in whichever of the two is open
 local tabs = {} -- "tools" and "switches" -> { page, button }
-local allButton
+local allButton, mineButton
 local checks = {}
 local PAGE_WIDTH = 610
 local ROW = 24 -- also the size of a checkbox, so one never covers the one below it
@@ -18,6 +18,7 @@ local function UpdateAllButton()
     if allButton then
         allButton:SetText(ns.AllOff() and "Turn everything back on" or "Turn everything off")
     end
+    if mineButton then mineButton:SetEnabled(ns.db.mySetup ~= nil) end
 end
 
 function ns.RefreshOptions()
@@ -104,10 +105,30 @@ local function BuildSwitches(parent)
     sub:SetText("Click a feature to turn it on or off; it changes right away. Hover one for details. Gray ones "
         .. "need another feature turned on first. Hold Shift at an NPC or vendor to pause Streamline for that moment.")
 
+    -- One click for a few features or all of them.
+    for i, setup in ipairs({
+        { "Just the basics", "basics", "Turns on only quests, the arrow, selling junk, repairs and the main warnings." },
+        { "Everything", "everything", "Turns on every helper. Leaves Decline duel requests, Include gray junk in loot advice and "
+            .. "Fewer chat messages as you have them." },
+        { "Back to my choices", "mine", "Puts every switch back the way it was before you used one of these two buttons. Switches you've changed by hand since stay as they are." },
+    }) do
+        local button = Button(page, setup[1], 180)
+        button:SetPoint("TOPLEFT", 16 + (i - 1) * 190, -42)
+        button:SetScript("OnClick", function() ns.SetupCommand(setup[2]) end)
+        button:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(setup[1], 1, 1, 1)
+            GameTooltip:AddLine(setup[3], nil, nil, nil, true)
+            GameTooltip:Show()
+        end)
+        button:SetScript("OnLeave", GameTooltip_Hide)
+        if setup[2] == "mine" then mineButton = button end
+    end
+
     -- Two columns: sections listed here go on the right, the rest on the left.
     local RIGHT = { ["On your screen"] = true, Tooltips = true, Alerts = true, Other = true }
     local colX = { left = 16, right = 320 }
-    local colY = { left = -38, right = -38 }
+    local colY = { left = -72, right = -72 }
     local lastSection
     for _, opt in ipairs(ns.options) do
         local col = RIGHT[opt.section] and "right" or "left"

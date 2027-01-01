@@ -31,6 +31,9 @@ prefer typing. See [The Streamline window](#the-streamline-window).
 | Click a quest | Yes | Click a quest in the list on your screen, in the quest log or on the map, and the arrow points to it. The round icon next to a quest moves the arrow without opening the map. Putting a pin on the map works too. Switch: **Click a quest to point the arrow at it**. |
 | Quest card | Yes | A small card for 20 seconds with what to do, where to go, the quest's own written directions ("head south past the bridge", English game only) and who gave it to you. Drag it to move it. Clicking a quest's name in chat brings it back. Switch: **Quest card for new and finished quests**. |
 | Quest log details | Yes | Point at a quest in your quest log to see the same. Switch: **Show where to go in the quest log**. |
+| Before you leave | Yes | When you finish a quest and another unfinished one is within 300 yards, says so before you head off to turn it in, with a link that points the arrow there. Switch: **Another quest close by before you leave**. |
+| Dungeon quests | Yes | When you enter a dungeon or raid, lists which of your quests are for it and what each still needs. **Dungeon quests** on the **Tools** page lists them any time. It goes by the dungeon's name in your quest log, the map and the quest's text, so an oddly filed quest can be missed. Switch: **List your quests when you enter a dungeon**. |
+| Group quests | Yes | When you accept a quest and someone in your group isn't on it, says who, with a link to share it. It never shares by itself, and if your group has changed since, it asks again. **Group quests** on the **Tools** page shows who is on each quest and what they still need. For groups of up to five, not raids. Switch: **Offer to share quests with your group**. |
 | Quest list | Button or command | `/sl quests` lists your quests by zone, best experience first, with level colors, rewards and which are ready to turn in. |
 | Quest time left | Yes | Times how long each step of a quest takes you, then shows a bar with about how long the rest will take. `/sl quests` shows it for every quest with an estimate. It needs a few steps of progress first, and does not include travel. Drag the bar to move it. Two switches: **Learn how long quests take** (the timing) and **Quest time-left bar**. |
 | Session goals | Button or command | `/sl goal 30` (level) or `/sl goal gold 100` shows a progress bar with an estimated time at your current pace. `/sl goal clear` removes it. Drag the bar to move it. Hide it with **Session goal bar**; the goal is kept. |
@@ -38,7 +41,7 @@ prefer typing. See [The Streamline window](#the-streamline-window).
 ### Inventory
 | Feature | On by default | What happens |
 |---|---|---|
-| Sell junk | Yes | Sells all gray items when you open a vendor. Closing the vendor or turning this off stops a sale that's under way; one you started with `/sl sell` only stops when the vendor closes. |
+| Sell junk | Yes | Sells all gray items when you open a vendor. Closing the vendor or turning this off stops a sale that's under way; one you started with `/sl sell` only stops when the vendor closes. An item only counts as sold once the vendor has really taken it. If that takes more than 3 seconds, repairs and restocking go ahead, and it's added when it goes through. |
 | Auto-repair | Yes | Repairs everything at vendors that repair. |
 | Guild repairs | Yes | Uses guild funds first when your guild allows it, then your own gold if part of the bill is still there after a second and a half. |
 | Faster auto-loot | Yes | Grabs loot instantly when auto-loot is on. |
@@ -46,6 +49,8 @@ prefer typing. See [The Streamline window](#the-streamline-window).
 | Bag sort | Button or command | `/sl sort` uses the game's own bag sort. |
 | Auto-restock | Yes, once you add items | Tops up items on your restock list whenever a vendor sells them, for example 20 water. On the **Tools** page, drag an item onto the square, pick how many and add it. The list is per character; it buys only what you can afford, and reports and counts only what reaches your bags. |
 | Alt tracker | Yes | Item tooltips show how many each of your characters has in bags and bank. `/sl alts` lists every character's gold and level. Log in to each character once, and open their bank once, to record them. Two switches: **Remember your characters' gold and items** (recording) and **Show alts' item counts in tooltips**. |
+| Quest item protection | Yes | If you sell something one of your quests still needs, says so right away, with the price and a link to buy it back. The link only buys back that one sale, during that visit to the vendor. If it can't be sure which one you mean, such as after selling two equal stacks, it buys nothing and leaves it to the vendor's Buyback tab. Selling only what you have to spare is fine. It also leaves such items out when it sells gray junk. Switch: **Warn if you sell something a quest needs**. |
+| Find an item | Button or command | On the **Tools** page, drop an item on the square or write part of its name to see which of your characters have it, and how many in their bags and bank. To see everything one character has, click **My characters**, then **Items**. |
 | Mail helper | Yes | A **Collect all** button at the mailbox takes every attached gold and item. Cash-on-delivery mail is skipped. Something that won't come out is tried three times, then left in the mailbox. Letters with no text disappear once emptied, as with the game's own mail. Hidden if your game already has an Open All button. |
 | Auction prices | Yes | Remembers the lowest price of items you see while browsing the auction house, and shows it in item tooltips and in loot advice. Two switches: **Remember auction prices** (recording) and **Show auction prices in tooltips**. |
 | Profession shopping list | Command | With a profession window open, `/sl shopping` lists the recipes that can still raise your skill (orange, then yellow), the materials each needs, how many you have, and how many your other characters have. The total at the end counts materials that several recipes share. |
@@ -76,7 +81,8 @@ stats suit your class or spec, so check the tooltip before swapping.
 | Buff and pet reminder | Yes | Out of combat, a line near the top of the screen lists long-lasting self-buffs your class knows but doesn't have up (Demon Skin, Arcane Intellect, Power Word: Fortitude...), and reminds warlocks and hunters to summon their pet. Two switches: **Missing buffs** and **Missing pet**. |
 | Old spell rank warning | Yes | Tells you when a spell on your action bars is an old rank and the highest rank you know isn't on any bar, with the bar and button to replace. It checks when you log in, learn spells or change your bars, and mentions each one once per session. Keeping a low rank on purpose is fine as long as the highest is on a bar too. Bars you've hidden aren't checked for old ranks, and spells inside macros are left alone. `/sl ranks` lists them any time. It never changes your bars. |
 | Trainer reminder | Yes | Remembers what your class, riding and weapon trainers teach when you visit them. When you level up, says what you can learn, from whom and what it costs, with a link that points the arrow there. It never trains anything for you. Switch: **New spells at your trainer**. |
-| Gear and supplies check | Yes | Warns when your most worn item is down to 25% or something breaks, and when you have fewer than 5 food or water or fewer than 200 ammo. It says each thing once until you fix it, and reminds you when you leave an inn or city. Food, water and ammo only count once you've carried enough of them before. Two switches: **Gear close to breaking** and **Low on food, water or ammo**. |
+| Talent reminder | Yes | Says so when you level up or log in with talent points you haven't spent. It never spends them for you. Switch: **Talent points to spend**. |
+| Gear and supplies check | Yes | Warns when your most worn item is down to 25% or something breaks (with a link to the closest repairs you know), and when you have fewer than 5 food or water or fewer than 200 ammo. It says each thing once until you fix it, and reminds you when you leave an inn or city. Food, water and ammo only count once you've carried enough of them before. Two switches: **Gear close to breaking** and **Low on food, water or ammo**. |
 
 A death recap was added in 1.3.0 and removed in 1.3.1, because it read the combat log, which WoW: Forever
 blocks for addons.
@@ -88,6 +94,10 @@ blocks for addons.
 | Waypoint arrow | Yes, once you have a quest or set one | A large arrow at the top of the screen shows which way to go and how many yards are left. It turns as you turn: green and pointing up is straight ahead, yellow is to your side, red is behind you. It points to your quests, a pin you put on the map, a spot you marked with **Mark this spot**, or coordinates with `/sl way 45.2 67.8 Inn`. Places other than quests clear themselves when you arrive. Drag the arrow to move it, and right-click it to clear it. Hidden inside dungeons, where the game hides map positions. Hide it with **Waypoint arrow at the top of the screen**; the waypoint is kept. |
 | Flight timer | Yes | Learns how long each flight route takes, then shows a countdown bar the next time you fly that route. |
 | Arrow to your body | Yes | When you die and release your spirit, the arrow points to your body, then goes back to your quest or waypoint once you're alive. Switch: **Point the arrow at your body when you die**. |
+
+| Closest service | Yes | Buttons on the **Tools** page point the arrow to the closest repairs, vendor, mailbox, flight master or inn. Streamline remembers each one when you use it, for all your characters on the same side. Flight masters also come from the game's own map, so those can be found before you've been there. Switch: **Remember repairs, vendors, mailboxes and inns**. |
+| Herbs and ore | Yes | Remembers each spot where you pick herbs or mine, and the **Herbs** and **Ore** buttons point the arrow to the closest one you haven't been to in the last 10 minutes. It only knows places you've gathered at yourself. Switch: **Remember where you gather herbs and ore**. |
+| Hearthstone and rest | Yes | **Hearthstone** on the **Tools** page says where yours takes you, when it's ready and how much rested experience you have. If you start logging out away from an inn or city, a reminder says that resting there builds up rested experience. Switch: **Remind you to log out at an inn**. |
 
 ### Social
 | Feature | On by default | What happens |
@@ -116,6 +126,9 @@ and **all time** for the character you're on:
   given, upgrades spotted, items restocked and their cost, rares and treasures spotted, gold collected
   from mail, flights timed, duels declined, and an estimate of clicks saved.
 
+When you level up, chat sums up the level you finished: how long it took, kills, quests, deaths and gold. **This
+level** on the **Tools** page shows it so far. Switch: **Recap each time you level up**.
+
 Two switches in the **Stats** section of the options control the counting: **Track your play for the stats
 window** and **Count attacks, fights and damage**. With tracking off, the window keeps what it has but stops
 adding to it, and that time isn't counted as time played. The session goal bar and the performance line have
@@ -141,19 +154,25 @@ Click the gear button on the minimap, or type `/sl`. It works during a fight too
 
 The **Tools** page has a button for everything, and the box at the bottom shows the answer:
 
-- **Show me:** where to go for each quest, your quest list, new spells at your trainer, gear and supplies, old
-  spell ranks, attacks, performance, your characters, profession help, player notes, your restock list and the
-  stats window. Words in [brackets] can be clicked, such as a quest's name, **Point the arrow** or **Remove**.
-- **Arrow:** point it at the nearest quest or your trainer, mark the spot you're standing on, or clear it.
+- **Show me:** where to go for each quest, your quest list, dungeon and group quests, new spells at your trainer,
+  gear and supplies, old spell ranks, your hearthstone, this level, attacks, performance, your characters,
+  profession help, player notes, your restock list and the stats window. Words in [brackets] can be clicked, such
+  as a quest's name, **Point the arrow** or **Remove**.
+- **Arrow:** point it at the nearest quest, your trainer, or the closest repairs, vendor, mailbox, flight master,
+  inn, herbs or ore; mark the spot you're standing on, or clear it.
 - **Do it now:** sort your bags, sell gray junk, move the quest item button, start a new stats session or erase
   your stats (that one takes two clicks).
-- **Goal**, **Restock at vendors**, **Note about your target** and the bag warning: pick with **-** and **+**,
-  drag an item onto the square, or click a ready-made note.
+- **Find an item**, **Goal**, **Restock at vendors**, **Note about your target** and the bag warning: pick with
+  **-** and **+**, drag an item onto the square, or click a ready-made note.
+- **Sizes:** make the arrow, the big messages, the bars and the quest card bigger or smaller, from 50% to 200%.
 
 ## Turning features on and off
 
 Every feature has its own switch, and changes take effect right away, with no reload.
 
+- **Quick setup:** the buttons at the top of the Switches page turn on **Just the basics** (quests, the arrow,
+  selling junk, repairs and the main warnings) or **Everything**. **Back to my choices** puts every switch back the
+  way it was before. Anything you've switched by hand since stays as it is.
 - **On the Switches page:** click a feature to turn it on or off, and hover it to see what it does. What
   Streamline does for you is on the left; what it shows you (bars, buttons, tooltips and alerts) is on the right.
   A gray name means it does nothing until another feature is on; hover it to see which. If the list is
@@ -204,14 +223,22 @@ You never need these: the Streamline window has a button for each. They're here 
 | `/sl perf` | Frame rate, addon CPU and memory use, and your graphics card |
 | `/sl goal 30` / `/sl goal gold 100` / `/sl goal clear` | Set or clear a session goal |
 | `/sl way 45.2 67.8 [note]` / `/sl way clear` | Set or clear the waypoint arrow |
+| `/sl near repair` | Point the arrow to the closest one you know (also `vendor`, `mail`, `flight`, `inn`, `herbs` or `ore`) |
+| `/sl hearth` | Where your hearthstone takes you, when it's ready, and your rested experience |
+| `/sl dungeon` | Your dungeon and raid quests, and what each still needs |
+| `/sl group` | Which quests your group shares, who still needs what, and links to share |
+| `/sl level` | Time, kills, quests and gold of the level you're on |
+| `/sl find cloth` | Which of your characters has an item (part of its name) |
 | `/sl note Name text` / `/sl unnote Name` / `/sl notes` | Write, remove or list player notes (`target` works as a name; use `Name-Realm` for other realms) |
 | `/sl shopping` | With a profession open: skill-up recipes and the materials you need |
 | `/sl ranks` | Spells on your action bars that you know a higher rank of |
-| `/sl train` | What you can learn from the trainers you've visited, and what it costs |
+| `/sl train` | What you can learn from the trainers you've visited and what it costs, and unspent talent points |
 | `/sl check` | How worn your gear is, and how much food, water and ammo you have |
 | `/sl sort` | Sort your bags |
 | `/sl sell` | Sell gray junk now (a vendor must be open) |
 | `/sl bagwarn 5` | Warn when you have 5 or fewer free bag slots |
+| `/sl size arrow 120` | Size in percent, 50 to 200, of the `arrow`, `messages`, `bars` or `card` |
+| `/sl setup basics` / `/sl setup everything` / `/sl setup mine` | Turn on just the basics or every helper, or go back to your own choices |
 | `/sl status` | Every option with its number, whether it's on, and your free bag slots |
 | `/sl toggle 3` | Switch option 3 on or off (a word from its name works too: `/sl toggle coordinates`) |
 | `/sl off 3` / `/sl on 3` | Turn option 3 off or on |
@@ -223,13 +250,15 @@ You never need these: the Streamline window has a button for each. They're here 
 
 ## Installing
 
-1. On this GitHub page, click **Code > Download ZIP** and unzip it.
-2. The unzipped folder is called `Streamline-main`. **Rename it to `Streamline`**, because WoW only loads
-   an addon whose folder name matches its `.toc` file.
-3. Move it to `World of Warcraft\_forever_\Interface\AddOns\`, so you end up with
-   `...\AddOns\Streamline\Streamline.toc`.
-4. Restart the game (after an update too: `/reload` doesn't load new files), then make sure Streamline is ticked in the AddOns list on the
+1. Download [Streamline.zip](https://github.com/jtpsinc/Streamline/releases/latest/download/Streamline.zip).
+2. Unzip it into `World of Warcraft\_forever_\Interface\AddOns\`, so you end up with
+   `...\AddOns\Streamline\Streamline.toc`. To update, do the same and let it replace the old files. Your settings are
+   kept somewhere else, so they stay.
+3. Restart the game (after an update too: `/reload` doesn't load new files), then make sure Streamline is ticked in the AddOns list on the
    character select screen.
+
+(If you use **Code > Download ZIP** on GitHub instead, the folder is called `Streamline-main`. Rename it to
+`Streamline`, or the game won't load it.)
 
 If it shows as "out of date" after a game patch, tick **Load out of date AddOns**, or change the
 `## Interface:` number in `Streamline.toc` to the new version.

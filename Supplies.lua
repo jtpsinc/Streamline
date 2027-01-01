@@ -148,7 +148,8 @@ local function Check()
     if #low == 0 or not (news or (goingOut and GetTime() - lastTold >= AGAIN)) then return end
     for key in pairs(isLow) do told[key] = true end
     lastTold = GetTime()
-    ns.Notice((goingOut and "Before you head out: " or "Running low: ") .. table.concat(texts, ", ") .. ".")
+    ns.Notice((goingOut and "Before you head out: " or "Running low: ") .. table.concat(texts, ", ") .. ".",
+        (isLow.broken or isLow.worn) and ns.ServiceLink and ns.ServiceLink("repair", "Closest repairs") or nil)
 end
 
 function Later(seconds)
@@ -166,7 +167,8 @@ function ns.CheckCommand()
     if lowest then
         Line(("Gear: most worn is at %d%%"):format(lowest) .. (broken > 0 and (", %d broken"):format(broken) or ""),
             lowest <= WORN)
-        if link and lowest < 100 then ns.Line("      " .. link) end
+        local fix = lowest < 100 and ns.ServiceLink and ns.ServiceLink("repair", "Closest repairs")
+        if link and lowest < 100 then ns.Line("      " .. link .. (fix and ("  " .. fix) or "")) end
     end
     local have, loaded = Supplies()
     if not loaded then

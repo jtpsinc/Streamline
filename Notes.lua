@@ -17,6 +17,14 @@ local function Notes()
     return ns.db.notes
 end
 
+-- Every change to a note goes through here. The count tells whether a note is still the one you were
+-- asked about, even if it was changed and then changed back.
+local edits = {} -- key -> how often it changed since the game loaded
+local function SetNote(key, text)
+    Notes()[key] = text
+    edits[key] = (edits[key] or 0) + 1
+end
+
 local function Pretty(name)
     return name:sub(1, 1):upper() .. name:sub(2):lower()
 end
@@ -107,6 +115,7 @@ end
 ns.On("GROUP_ROSTER_UPDATE", function() pcall(CheckGroup) end)
 ns.OnOptionChanged("groupNotes", function() pcall(CheckGroup) end)
 
+-- Returns true if a note was saved.
 function ns.NoteCommand(rest)
     local who, text = (rest or ""):match("^(%S*)%s*(.-)$")
     local key = ResolvePlayer(who)
@@ -119,12 +128,24 @@ function ns.NoteCommand(rest)
         local note, from = Find(key)
         ns.Print(note and (Label(from) .. ": " .. note) or ("No note for " .. Label(key) .. "."), true)
     else
-        Notes()[key] = text
+        SetNote(key, text)
         ns.Print(("Note saved for %s: %s"):format(Label(key), text), true)
+        return true
     end
 end
 
+-- The parts of a note between the commas
+local function Tags(text)
+    local tags = {}
+    for tag in text:gmatch("[^,]+") do
+        tag = tag:match("^%s*(.-)%s*$")
+        if tag ~= "" then tags[#tags + 1] = tag end
+    end
+    return tags
+end
+
 -- The quick-note buttons in the Streamline window. They add to a note you already have, never replace it.
+-- Tags it already has are left out. Returns true if the note was saved.
 function ns.AddToNote(text)
     local key = ResolvePlayer("target")
     if not key then
@@ -132,12 +153,17 @@ function ns.AddToNote(text)
         return
     end
     local note = Notes()[key]
-    if note and note:lower():find(text:lower(), 1, true) then
-        text = note
-    elseif note then
-        text = note .. ", " .. text
+    if note then
+        local have, new, all = {}, {}, Tags(text)
+        for _, tag in ipairs(Tags(note)) do have[tag:lower()] = true end
+        for _, tag in ipairs(all) do if not have[tag:lower()] then new[#new + 1] = tag end end
+        if #new == 0 then
+            text = note
+        else
+            text = note .. ", " .. (#new == #all and text or table.concat(new, ", "))
+        end
     end
-    ns.NoteCommand("target " .. text)
+    return ns.NoteCommand("target " .. text)
 end
 
 function ns.AskToRemoveNote()
@@ -153,15 +179,27 @@ function ns.AskToRemoveNote()
     end
 end
 
+-- "Yes, remove" is only for the note as it is now.
+local function AskToRemove(key, intro)
+    ns.Print(("%sRemove your note for %s (%s)? %s"):format(intro or "", Label(key), Notes()[key],
+        ns.Link("unnoteyes", ns.NewTicket({ key = key, edit = edits[key] }), "Yes, remove", "ff5555")), true)
+end
+
 ns.OnLink("unnote", function(key)
-    local note = Notes()[key]
-    if not note then return true end
-    ns.Print(("Remove your note for %s? %s"):format(Label(key), ns.Link("unnoteyes", key, "Yes, remove", "ff5555")), true)
+    if not Notes()[key] then return true end
+    AskToRemove(key)
 end)
-ns.OnLink("unnoteyes", function(key)
-    if Notes()[key] then
-        Notes()[key] = nil
-        ns.Print("Removed your note for " .. Label(key) .. ".", true)
+ns.OnLink("unnoteyes", function(what)
+    local ticket = ns.Ticket(what)
+    if not ticket then
+        ns.Print("That link is from before the game last loaded, so nothing was removed.", true)
+    elseif not Notes()[ticket.key] then
+        ns.Print("You have no note for " .. Label(ticket.key) .. " anymore.", true)
+    elseif edits[ticket.key] ~= ticket.edit then
+        AskToRemove(ticket.key, "That note has changed since, so nothing was removed. ")
+    else
+        SetNote(ticket.key, nil)
+        ns.Print("Removed your note for " .. Label(ticket.key) .. ".", true)
     end
     return true
 end)
@@ -175,7 +213,7 @@ function ns.UnnoteCommand(rest)
     local notes, old = Notes(), NameOf(key)
     local remove = notes[key] and key or (not oneRealm and notes[old] and old)
     if remove then
-        notes[remove] = nil
+        SetNote(remove, nil)
         ns.Print("Removed your note for " .. Label(remove) .. ".", true)
     else
         ns.Print("No note found for " .. Label(key) .. ".", true)

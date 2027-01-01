@@ -92,21 +92,60 @@ local function IsGear(equipLoc, classID)
     return (equipLoc and SLOTS[equipLoc] ~= nil) or classID == CLASS.WEAPON or classID == CLASS.ARMOR
 end
 
--- True when a quest in your log asks for this item. The game doesn't mark all of them as quest items.
-local QL = C_QuestLog
-local canReadQuests = QL and QL.GetNumQuestLogEntries and QL.GetInfo and QL.GetQuestObjectives
-local function QuestNeeds(name)
-    if not canReadQuests then return false end
-    for i = 1, (QL.GetNumQuestLogEntries() or 0) do
-        local info = QL.GetInfo(i)
-        if info and not info.isHeader and info.questID then
-            for _, o in ipairs(QL.GetQuestObjectives(info.questID) or {}) do
-                if o.type == "item" and o.text and o.text:find(name, 1, true) then return true end
-            end
-        end
+-- Is this text nothing but a count, such as "3/10 " before a name, or ": 3/10" or " x10" after it?
+local NUMBER = "%d[%d,%.]*"
+local OF = "%(?" .. NUMBER .. "%s*/%s*" .. NUMBER .. "%)?"
+local BEFORE = { "^[%s%-]*$", "^[%s%-]*" .. OF .. "%s*:?%s*$", "^[%s%-]*" .. NUMBER .. "%s*x?%s+$" }
+local AFTER = { "^%s*$", "^%s*:?%s*" .. OF .. "%s*$", "^%s*:?%s*x%s*" .. NUMBER .. "%s*$" }
+local function IsCount(text, patterns)
+    for _, pattern in ipairs(patterns) do if text:find(pattern) then return true end end
+    return false
+end
+
+-- Without colors, and with the plain version of spaces, colons and times signs some languages write differently.
+local function Plain(text)
+    return (text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("\194\160", " "):gsub("\226\128\175", " ")
+        :gsub("\239\188\154", ":"):gsub("\195\151", "x"))
+end
+
+-- Is this objective about exactly this item? The game gives no item ID with it, only text such as
+-- "3/10 Linen Cloth" or "Linen Cloth: 3/10", so all of it but the count has to be the name.
+local function IsAbout(text, name)
+    text, name = Plain(text), Plain(name)
+    local first, last = text:find(name, 1, true)
+    while first do
+        if IsCount(text:sub(1, first - 1), BEFORE) and IsCount(text:sub(last + 1), AFTER) then return true end
+        first, last = text:find(name, first + 1, true)
     end
     return false
 end
+
+-- Every quest in your log that asks for this item: { { title, id, needs } }, or nil if none does. The
+-- game doesn't mark all of them as quest items. Also returns true if a quest's text isn't loaded yet.
+local QL = C_QuestLog
+local canReadQuests = QL and QL.GetNumQuestLogEntries and QL.GetInfo and QL.GetQuestObjectives
+local function QuestsNeeding(name)
+    if not canReadQuests or not name then return nil end
+    local quests, loading = {}, false
+    for i = 1, (QL.GetNumQuestLogEntries() or 0) do
+        local info = QL.GetInfo(i)
+        if info and not info.isHeader and info.questID then
+            local needs
+            for _, o in ipairs(QL.GetQuestObjectives(info.questID) or {}) do
+                if o.type == "item" then
+                    if not o.text or not Plain(o.text):find("[^%d%s%p]") then
+                        loading = true -- only the count so far
+                    elseif IsAbout(o.text, name) then
+                        needs = math.max(needs or 0, o.numRequired or 1)
+                    end
+                end
+            end
+            if needs then quests[#quests + 1] = { title = info.title or "a quest", id = info.questID, needs = needs } end
+        end
+    end
+    return #quests > 0 and quests or nil, loading
+end
+ns.QuestsNeeding = QuestsNeeding
 
 -- Free slots in the player's smallest equipped bag, for comparing bag drops.
 local function SmallestBagSize()
@@ -135,7 +174,7 @@ function ns.AdviseItem(link, isQuestItem)
     local bagsTight = ns.FreeSlots and ns.FreeSlots() <= (ns.db.bagWarnAt or 3)
     local tradeable = bindType ~= BIND_ON_PICKUP and (quality or 0) >= UNCOMMON
 
-    if isQuestItem or classID == CLASS.QUEST or QuestNeeds(name) then
+    if isQuestItem or classID == CLASS.QUEST or QuestsNeeding(name) then
         return "KEEP", "quest item"
     end
     if itemID and ns.RestockWants and ns.RestockWants(itemID) then

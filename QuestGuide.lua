@@ -153,6 +153,24 @@ local function Look(questID)
     return q
 end
 
+-- For other features: the same details, the place in words, and every quest in your log with the
+-- heading it's under (a zone, or a dungeon's name).
+ns.LookAtQuest = Look
+ns.PlaceAndRange = PlaceAndRange
+
+function ns.LogQuests()
+    local quests, header = {}, nil
+    for i = 1, (canLocate and QL.GetNumQuestLogEntries() or 0) do
+        local info = QL.GetInfo(i)
+        if info and info.isHeader then
+            header = info.title
+        elseif info and info.questID and info.questID > 0 and not info.isHidden and not info.isTask and not info.isBounty then
+            quests[#quests + 1] = { id = info.questID, title = info.title or "Quest", header = header, index = i }
+        end
+    end
+    return quests
+end
+
 local function Gold(label) return "|cffffd200" .. label .. "|r " end
 
 -- The lines about getting there, for the card, the quest log and /sl where.
@@ -192,6 +210,8 @@ local function UpdateCard()
     card:SetHeight(card.title:GetStringHeight() + card.body:GetStringHeight() + (q.spot and 52 or 26))
 end
 
+local function CardSpot() return UIParent, 220, "TOPRIGHT", -310 end -- left of the quest tracker
+
 local function BuildCard()
     card = CreateFrame("Frame", "StreamlineQuestCard", UIParent)
     card:Hide()
@@ -206,9 +226,7 @@ local function BuildCard()
         local point, _, relPoint, x, y = self:GetPoint()
         ns.db.questCardPos = { point, relPoint, x, y }
     end)
-    local pos = ns.db.questCardPos
-    if pos then card:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
-    else card:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -310, -220) end -- left of the quest tracker
+    ns.Sized(card, "cardSize", "questCardPos", CardSpot)
 
     local bg = card:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
@@ -253,11 +271,19 @@ local function ShowCard(questID, seconds)
     card:Show()
 end
 
+-- While you change the card's size, so there's something to look at.
+function ns.PreviewCard()
+    if card and card:IsShown() then card.left = math.max(card.left, 8) return end
+    local first = ns.LogQuests()[1]
+    if first then ShowCard(first.id, 8) end
+end
+
 ---------------------------------------------------------------------------
 -- Chat, with a clickable quest name and arrow link
 ---------------------------------------------------------------------------
 local function QuestLink(q) return ns.Link("quest", q.id, q.title, "ffd200") end
 local function ArrowLink(q) return ns.Link("arrow", q.id, "Point the arrow") end
+ns.QuestLink = QuestLink
 
 local function ChatLine(q)
     local start = (q.done and "Turn in " or "New quest ") .. QuestLink(q) .. ": "
@@ -320,8 +346,33 @@ end
 
 function ns.PointNearest() PointNearest(1) end
 
+-- When you've finished a quest: others you haven't that are close by, before you head off to turn it in.
+local CLOSE_BY = 300 -- yards
+local function BeforeYouLeave(finished)
+    local turnIn = finished.spot and select(2, Range(finished.spot))
+    local close = {}
+    for _, entry in ipairs(ns.LogQuests()) do
+        local q = entry.id ~= finished.id and not (ns.IsDungeonQuest and ns.IsDungeonQuest(entry.id)) and Look(entry.id)
+        local yards = q and not q.done and q.aim and select(2, Range(q.aim))
+        -- If turning in is closer still, you aren't leaving.
+        if yards and yards <= CLOSE_BY and not (turnIn and turnIn <= yards) then
+            q.yards = yards
+            close[#close + 1] = q
+        end
+    end
+    if #close == 0 then return end
+    table.sort(close, function(a, b) return a.yards < b.yards end)
+    ns.Print(#close == 1 and "before you leave, another quest is close by:"
+        or ("before you leave, %d other quests are close by:"):format(#close), true)
+    for i = 1, math.min(#close, 3) do
+        ns.Line(("   %s: %s  %s"):format(QuestLink(close[i]), (Range(close[i].aim)), ArrowLink(close[i])))
+    end
+    ns.ScreenText("Before you leave: " .. close[1].title .. " is close by")
+end
+
 local function Announce(questID, tries, isNew)
-    if not (ns.db.questGuide or ns.db.questCard or AutoArrow()) then announcing[questID] = nil return end
+    local remind = not isNew and ns.db.leaveReminder
+    if not (ns.db.questGuide or ns.db.questCard or AutoArrow() or remind) then announcing[questID] = nil return end
     local q = Look(questID)
     if tries > 1 and not (q and q.spot) then
         C_Timer.After(TRY_EVERY, function() Announce(questID, tries - 1, isNew) end)
@@ -336,6 +387,7 @@ local function Announce(questID, tries, isNew)
         local wp = ns.GetWaypoint()
         if not wp or (isNew and wp.auto) then Aim(q, true) end
     end
+    if remind and q.done then BeforeYouLeave(q) end
 end
 
 local function StartAnnouncing(questID, isNew)

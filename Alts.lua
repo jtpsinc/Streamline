@@ -223,10 +223,104 @@ function ns.AltsCommand(rest)
         ns.Line(("   %s, level %s %s: %s  (updated %s)%s"):format(
             Colored(e.name, e.c.class), e.c.level or "?", className, ns.Money(e.c.gold or 0),
             e.name == me and "now" or Ago(e.c.updated),
-            ns.InWindow() and e.name ~= me and ("  " .. ns.Link("forget", e.name, "Remove", "ff5555")) or ""))
+            (ns.InWindow() and ("  " .. ns.Link("items", e.name, "Items")) or "")
+            .. (ns.InWindow() and e.name ~= me and ("  " .. ns.Link("forget", e.name, "Remove", "ff5555")) or "")))
     end
     ns.Line("   Total gold: " .. ns.Money(total))
 end
+
+---------------------------------------------------------------------------
+-- Find an item: which characters have it, by its ID or part of its name. Also everything one of them has.
+---------------------------------------------------------------------------
+-- An item's name, or nil while the game is still loading it.
+local function NameOf(itemID)
+    local name, link = ns.GetItemInfo(itemID)
+    if name then return name, link end
+    if C_Item and C_Item.RequestLoadItemDataByID then ns.Try(C_Item.RequestLoadItemDataByID, itemID) end
+end
+
+local MOST = 60
+-- items: itemID -> text to show after its name.
+local function ListItems(items, wanted)
+    local found, loading = {}, 0
+    for itemID, text in pairs(items) do
+        local name, link = NameOf(itemID)
+        if name then
+            if not wanted or name:lower():find(wanted, 1, true) then
+                found[#found + 1] = { name = name, line = (link or name) .. ": " .. text }
+            end
+        else
+            loading = loading + 1
+        end
+    end
+    table.sort(found, function(a, b) return a.name < b.name end)
+    for i = 1, math.min(#found, MOST) do ns.Line("   " .. found[i].line) end
+    if #found > MOST then ns.Line(("   and %d more."):format(#found - MOST)) end
+    if loading > 0 then
+        -- The window looks again by itself when this is set.
+        ns.loadingItems = true
+        ns.Line(("   Still loading the names of %d item%s%s"):format(loading, loading == 1 and "" or "s",
+            ns.InWindow() and "..." or ", try again in a moment."))
+    end
+    return #found, loading
+end
+
+local function Where(bags, bank)
+    if bags > 0 and bank > 0 then return ("%d (bags %d, bank %d)"):format(bags + bank, bags, bank) end
+    return ("%d (%s)"):format(bags + bank, bank > 0 and "bank" or "bags")
+end
+
+-- what: an item's ID, or part of its name.
+function ns.FindItem(what)
+    local chars = realm and StreamlineAltsDB and StreamlineAltsDB[realm]
+    local wanted = tostring(what or ""):match("^%s*(.-)%s*$"):lower()
+    local wantedID = ns.ItemIDFromLink(wanted) or tonumber(wanted)
+    if wanted == "" then
+        ns.Print("Drop an item on the square, or write part of its name in the box first.", true)
+        return
+    elseif not chars then
+        ns.Print("No characters recorded yet.", true)
+        return
+    end
+
+    local names = {}
+    for name in pairs(chars) do names[#names + 1] = name end
+    table.sort(names, function(a, b) if (a == me) ~= (b == me) then return a == me end return a < b end)
+    local items = {}
+    for _, name in ipairs(names) do
+        local c, seen = chars[name], {}
+        for _, place in ipairs({ c.bags or {}, c.bank or {} }) do
+            for itemID in pairs(place) do
+                if not seen[itemID] and (not wantedID or itemID == wantedID) then
+                    seen[itemID] = true
+                    items[itemID] = (items[itemID] and (items[itemID] .. ", ") or "") .. Colored(name, c.class) .. " "
+                        .. Where(c.bags and c.bags[itemID] or 0, c.bank and c.bank[itemID] or 0)
+                end
+            end
+        end
+    end
+    ns.Print("who has it:", true)
+    local found, loading = ListItems(items, not wantedID and wanted or nil)
+    if found == 0 and loading == 0 then
+        ns.Line("   None of your characters here, as far as Streamline has seen. Log in to each one once, and open their "
+            .. "bank once, to record what they have.")
+    end
+    if not ns.db.trackAlts then ns.Line("   Remembering items is turned off under Switches, so this may be out of date.") end
+end
+
+ns.OnLink("items", function(name)
+    local c = realm and StreamlineAltsDB and StreamlineAltsDB[realm] and StreamlineAltsDB[realm][name]
+    if not c then ns.Print("That character isn't recorded anymore.", true) return end
+    local items = {}
+    for _, place in ipairs({ c.bags or {}, c.bank or {} }) do
+        for itemID in pairs(place) do
+            items[itemID] = Where(c.bags and c.bags[itemID] or 0, c.bank and c.bank[itemID] or 0)
+        end
+    end
+    ns.Print(("what %s has%s:"):format(name, c.bank and "" or " (bank not seen yet)"), true)
+    if not next(items) then ns.Line("   Nothing recorded.") return end
+    ListItems(items)
+end)
 
 ns.OnLink("forget", function(name)
     ns.Print(("Stop tracking %s? %s"):format(name, ns.Link("forgetyes", name, "Yes, remove", "ff5555")), true)

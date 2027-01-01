@@ -16,6 +16,8 @@ ns.defaults = {
     groupFinder    = true,
     questGuide     = true,
     questArrow     = true,
+    dungeonQuests  = true,
+    groupQuests    = true,
     -- Inventory
     sellJunk       = true,
     autoRepair     = true,
@@ -24,6 +26,7 @@ ns.defaults = {
     fastLoot       = true,
     trackAlts      = true,
     auctionPrices  = true,
+    sellProtect    = true,
     -- Loot
     lootAdvice     = true,
     lootAdviceJunk = false,
@@ -31,6 +34,11 @@ ns.defaults = {
     -- Stats
     trackStats     = true,
     combatStats    = true,
+    levelRecap     = true,
+    -- Travel
+    servicePlaces  = true,
+    gatherSpots    = true,
+    innReminder    = true,
     -- On your screen
     questCard      = true,
     questItemButton = true,
@@ -51,6 +59,7 @@ ns.defaults = {
     playerNotes    = true,
     -- Alerts
     questDoneAlert = true,
+    leaveReminder  = true,
     bagWarn        = true,
     bagWarnAt      = 3,
     rareAlert      = true,
@@ -60,6 +69,7 @@ ns.defaults = {
     groupNotes     = true,
     rankWarn       = true,
     trainWarn      = true,
+    talentWarn     = true,
     gearWarn       = true,
     supplyWarn     = true,
     -- Other
@@ -67,6 +77,11 @@ ns.defaults = {
     screenText     = true,
     sounds         = true,
     quiet          = false,
+    -- Sizes, in percent of normal. Changed with ns.SetSize.
+    arrowSize      = 100,
+    textSize       = 100,
+    barSize        = 100,
+    cardSize       = 100,
 }
 
 -- Switches that used to be part of another one. The first time they load they copy that one's
@@ -117,6 +132,13 @@ ns.options = {
       tip = "The arrow at the top of the screen points to each quest you accept, then to where you turn it in, then "
         .. "to the nearest quest you have left. It never replaces a waypoint or quest you picked yourself. Off, "
         .. "it only points where you tell it to." },
+    { section = "Questing", key = "dungeonQuests", label = "List your quests when you enter a dungeon",
+      tip = "When you enter a dungeon or raid, lists which of your quests are for it and what each still needs, so you "
+        .. "don't miss one. Says nothing if there are none. Dungeon quests, on the Tools page, lists them any time." },
+    { section = "Questing", key = "groupQuests", label = "Offer to share quests with your group",
+      tip = "When you accept a quest and someone in your group isn't on it, says who, with a link to share it. "
+        .. "It never shares by itself. Group quests, on the Tools page, shows who is on each quest and what they "
+        .. "still need. For groups of up to five." },
 
     { section = "Inventory", key = "sellJunk", label = "Sell gray junk at vendors",
       tip = "Sells all gray (poor quality) items when you open a vendor." },
@@ -140,6 +162,9 @@ ns.options = {
     { section = "Inventory", key = "auctionPrices", label = "Remember auction prices",
       tip = "Records the lowest price of items you see at the auction house, and uses it in loot advice. "
         .. "Off, nothing new is recorded and what's saved stays." },
+    { section = "Inventory", key = "sellProtect", label = "Warn if you sell something a quest needs",
+      tip = "If you sell an item one of your quests still needs, says so right away with a link to buy it back from that "
+        .. "vendor. Streamline also leaves it out when it sells your gray junk." },
 
     { section = "Loot", key = "lootAdvice", label = "Advise what to do with loot",
       tip = "When you loot something, says in chat what to do with it: EQUIP (an upgrade by item level), "
@@ -156,6 +181,20 @@ ns.options = {
     { section = "Stats", key = "combatStats", label = "Count attacks, fights and damage", needs = "trackStats",
       tip = "Counts the attacks you use, your fights, and your damage from the game's damage meter, "
         .. "shown in the stats window and under Attacks on the Tools page." },
+    { section = "Stats", key = "levelRecap", label = "Recap each time you level up", needs = "trackStats",
+      tip = "When you level up, chat sums up the level you finished: how long it took, kills, quests, deaths and gold. "
+        .. "This level, on the Tools page, shows it so far." },
+
+    { section = "Travel", key = "servicePlaces", label = "Remember repairs, vendors, mailboxes and inns",
+      tip = "Remembers where they are when you use them, for the buttons on the Tools page that point the arrow to the "
+        .. "closest one. All your characters on the same side share the list. Off, nothing new is recorded and what's "
+        .. "saved stays." },
+    { section = "Travel", key = "gatherSpots", label = "Remember where you gather herbs and ore",
+      tip = "Remembers each spot you pick herbs or mine, for the Herbs and Ore buttons on the Tools page. It only "
+        .. "knows places you've gathered at yourself. Off, nothing new is recorded and what's saved stays." },
+    { section = "Travel", key = "innReminder", label = "Remind you to log out at an inn",
+      tip = "If you start logging out away from an inn or city, reminds you that resting there builds up rested "
+        .. "experience. Not at the highest level. Hearthstone, on the Tools page, says where yours takes you." },
 
     { section = "On your screen", key = "questCard", label = "Quest card for new and finished quests", idle = NoQuestPlaces,
       tip = "Shows a card for 20 seconds with what to do, where to go, the quest's own written directions and who "
@@ -228,6 +267,9 @@ ns.options = {
 
     { section = "Alerts", key = "questDoneAlert", label = "Quest ready to turn in",
       tip = "Tells you the moment you finish a quest's objectives." },
+    { section = "Alerts", key = "leaveReminder", label = "Another quest close by before you leave", idle = NoQuestPlaces,
+      tip = "When you finish a quest and another one you haven't finished is within 300 yards, says so before you head "
+        .. "off to turn it in, with a link that points the arrow there." },
     { section = "Alerts", key = "bagWarn", label = "Bags nearly full",
       tip = "Warns once when your free bag slots drop to the limit (3 by default, change it on the Tools page)." },
     { section = "Alerts", key = "rareAlert", label = "Rare enemy nearby",
@@ -259,6 +301,11 @@ ns.options = {
       tip = "Remembers what your trainers teach when you visit them. When you level up, says what you can learn and "
         .. "what it costs, with a link that points the arrow to the trainer. New spells, on the Tools page, "
         .. "shows it any time." },
+    { section = "Alerts", key = "talentWarn", label = "Talent points to spend",
+      idle = function()
+          if ns.CanReadTalents and not ns.CanReadTalents() then return "This game version doesn't let addons read talents." end
+      end,
+      tip = "Reminds you when you level up or log in with talent points you haven't spent. It never spends them for you." },
     { section = "Alerts", key = "gearWarn", label = "Gear close to breaking",
       tip = "Warns once when your most worn item is down to 25%, and again if something breaks. If it isn't "
         .. "repaired, leaving an inn or city reminds you. Gear and supplies, on the Tools page, shows "
@@ -354,17 +401,74 @@ function ns.FollowLink(link)
     return true, fn(what)
 end
 
+-- A one-time id for a link that may only do exactly what it was made for, such as buying back one
+-- particular sale. Old links stay in chat, even after a reload, so an id is never used again.
+local tickets, ticketCount = {}, 0
+function ns.NewTicket(about)
+    ticketCount = ticketCount + 1
+    local id = ("%d-%d"):format(time(), ticketCount)
+    tickets[id] = about
+    return id
+end
+
+-- What the ticket was made for, or nil if it's from before a reload.
+function ns.Ticket(id) return tickets[id] end
+
 if EventRegistry and EventRegistry.RegisterCallback then
     EventRegistry:RegisterCallback("SetItemRef", function(_, link) ns.FollowLink(link) end, linkKinds)
 end
 
-function ns.ScreenText(msg)
-    if ns.db.screenText and UIErrorsFrame then UIErrorsFrame:AddMessage(msg, 0.3, 1, 0.3) end
+-- At the normal size big messages share the game's own message area. At another size they get one of
+-- their own, so the game's messages stay as they are.
+local messages
+local function OwnMessages()
+    if messages == nil then
+        local ok, f = pcall(function()
+            local area = CreateFrame("MessageFrame", nil, UIParent)
+            area:SetSize(512, 80)
+            area:SetFrameStrata("HIGH")
+            area:SetFontObject(ErrorFont or GameFontNormalLarge)
+            area:SetJustifyH("CENTER")
+            area:SetInsertMode("TOP")
+            area:SetFading(true)
+            area:SetTimeVisible(3)
+            area:SetFadeDuration(1)
+            return area
+        end)
+        messages = ok and f or false
+        if messages then ns.Sized(messages, "textSize", nil, ns.BelowBars) end
+    end
+    return messages
 end
 
-function ns.Notice(msg)
-    ns.Print(msg, true)
+function ns.ScreenText(msg)
+    if not ns.db.screenText then return end
+    local area = ns.Scale("textSize") ~= 1 and OwnMessages() or UIErrorsFrame
+    if area then area:AddMessage(msg, 0.3, 1, 0.3) end
+end
+
+-- link: clickable text to add in chat, which the big message leaves out.
+function ns.Notice(msg, link)
+    ns.Print(link and (msg .. " " .. link) or msg, true)
     ns.ScreenText(msg)
+end
+
+-- Call one of the game's functions that this version may not have, or that may refuse. nil if so.
+function ns.Try(fn, ...)
+    if not fn then return nil end
+    local ok, a, b, c, d = pcall(fn, ...)
+    if ok then return a, b, c, d end
+end
+
+-- The game hides some values from addons at times; those come back as nil.
+function ns.Clean(value)
+    if issecretvalue and issecretvalue(value) then return nil end
+    return value
+end
+
+-- The name of whoever you're talking to.
+function ns.NpcName()
+    return ns.Clean(ns.Try(UnitName, "npc"))
 end
 
 -- Play the first of these game sounds that exists, unless "Alert sounds" is off.
@@ -408,9 +512,13 @@ local function OptionsChanged()
     if ns.RefreshOptions then ns.RefreshOptions() end
 end
 
--- Turn one option on or off; its feature reacts right away.
+-- Turn one option on or off; its feature reacts right away. Changing one while everything is off, or
+-- after choosing a quick setup, also changes what gets put back later, so the last thing you did by
+-- hand always counts.
 function ns.SetOption(key, on)
     ns.db[key] = on and true or false
+    if ns.db.savedChoices then ns.db.savedChoices[key] = ns.db[key] end
+    if ns.db.mySetup then ns.db.mySetup[key] = ns.db[key] end
     ns.FireOptionChanged(key)
     if ns.RefreshOptions then ns.RefreshOptions() end
 end
@@ -446,9 +554,68 @@ function ns.SetAll(on)
 end
 
 function ns.ResetOptions()
+    ns.ResetSizes()
     for k, v in pairs(ns.defaults) do ns.db[k] = v end
-    ns.db.savedChoices = nil
+    ns.db.savedChoices, ns.db.mySetup = nil, nil
     OptionsChanged()
+end
+
+---------------------------------------------------------------------------
+-- Quick setups: one click for a few features or all of them
+---------------------------------------------------------------------------
+local BASICS = {}
+for _, key in ipairs({ "autoAccept", "autoTurnIn", "autoGossip", "skipTrivial", "questGuide", "questArrow", "sellJunk",
+    "autoRepair", "guildRepair", "fastLoot", "sellProtect", "waypointArrow", "clickArrow", "corpseArrow",
+    "minimapButton", "questDoneAlert", "bagWarn", "gearWarn", "screenText", "sounds" }) do BASICS[key] = true end
+
+-- Matters of taste rather than help, so a setup leaves them the way you have them.
+local PERSONAL = { declineDuels = true, lootAdviceJunk = true, quiet = true }
+
+-- kind is "basics", "everything", or "mine" to go back to how it was before the first of those.
+-- Returns false if there's nothing to go back to.
+function ns.UseSetup(kind)
+    local db = ns.db
+    if kind == "mine" and not db.mySetup then return false end
+    -- Starting from "everything is off": that remembered your choices, so they're what counts.
+    for key, on in pairs(db.savedChoices or {}) do
+        local opt = optionByKey[key]
+        -- Anything that's on now was turned on by hand since then.
+        if opt and not opt.keep then db[key] = on or db[key] or false end
+    end
+    db.savedChoices = nil
+    if kind == "mine" then
+        for key, on in pairs(db.mySetup) do if optionByKey[key] then db[key] = on end end
+        db.mySetup = nil
+    else
+        if not db.mySetup then
+            db.mySetup = {}
+            for _, opt in ipairs(ns.options) do db.mySetup[opt.key] = db[opt.key] and true or false end
+        end
+        for _, opt in ipairs(ns.options) do
+            if not PERSONAL[opt.key] then db[opt.key] = kind == "everything" or BASICS[opt.key] or false end
+        end
+    end
+    OptionsChanged()
+    return true
+end
+
+function ns.SetupCommand(kind)
+    kind = (kind or ""):lower()
+    if kind == "basics" then
+        ns.UseSetup("basics")
+        ns.Print("Just the basics are on: quests, the arrow, selling junk, repairs and the main warnings.", true)
+    elseif kind == "everything" then
+        ns.UseSetup("everything")
+        ns.Print("Every helper is on.", true)
+    elseif kind == "mine" then
+        if ns.UseSetup("mine") then
+            ns.Print("Your own choices are back.", true)
+        else
+            ns.Print("Your own choices are already in use.", true)
+        end
+    else
+        ns.Print("Usage: /sl setup basics, /sl setup everything, or /sl setup mine", true)
+    end
 end
 
 function ns.Num(n)
@@ -528,6 +695,88 @@ else
     end)
 end
 
+---------------------------------------------------------------------------
+-- Sizes, and where things go on the screen when you haven't moved them. From the top down: the
+-- performance line, the arrow, the missing-buff line, three bars, and big messages.
+---------------------------------------------------------------------------
+local SMALLEST, LARGEST = 50, 200
+local POSITIONS = { -- the saved positions of what each size changes
+    arrowSize = { "arrowPos" },
+    textSize = {},
+    barSize = { "perfPos", "goalPos", "flightPos", "questTimerPos" },
+    cardSize = { "questCardPos" },
+}
+local sized = {}
+local reserved = 0 -- how much room the arrow takes
+
+function ns.Scale(size) return (ns.db[size] or 100) / 100 end
+
+local function Place(s)
+    local scale, pos = ns.Scale(s.size), s.posKey and ns.db[s.posKey]
+    s.frame:SetScale(scale)
+    s.frame:ClearAllPoints()
+    if pos then
+        s.frame:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
+    else
+        -- A frame's own scale counts for its distance too, so take it out again.
+        local anchor, down, point, x = s.default()
+        s.frame:SetPoint(point or "TOP", anchor, point or "TOP", (x or 0) / scale, -down / scale)
+    end
+end
+
+-- Keep a frame at one of the sizes above. posKey: where its position is saved once you drag it.
+-- default() returns what it hangs from until then, how far below the top of that, and the corner and
+-- sideways distance if it isn't in the middle.
+function ns.Sized(frame, size, posKey, default)
+    local s = { frame = frame, size = size, posKey = posKey, default = default }
+    sized[#sized + 1] = s
+    Place(s)
+end
+
+function ns.SetSize(size, percent)
+    local before = ns.Scale(size)
+    ns.db[size] = math.max(SMALLEST, math.min(LARGEST, percent))
+    local ratio = before / ns.Scale(size)
+    for _, key in ipairs(POSITIONS[size]) do -- keep what you've moved where you put it
+        local pos = ns.db[key]
+        if pos then pos[3], pos[4] = (pos[3] or 0) * ratio, (pos[4] or 0) * ratio end
+    end
+    for _, s in ipairs(sized) do Place(s) end
+    ns.FireOptionChanged(size)
+end
+
+function ns.ResetSizes()
+    for size in pairs(POSITIONS) do
+        if ns.Scale(size) ~= 1 then ns.SetSize(size, 100) end
+    end
+end
+
+local BAR = 18
+function ns.BelowPerfLine() return 12 + BAR * ns.Scale("barSize") end
+function ns.BuffLineSpot() return ns.TopAnchor(), ns.BelowPerfLine() + 6 end
+
+-- Row 0 is the performance line, which stays above the arrow. Rows 1 to 3 go below it.
+local function BarSpot(row)
+    if row == 0 then return UIParent, 12 end
+    return ns.TopAnchor(), ns.BelowPerfLine() + 6 + 24 * ns.Scale("textSize") + (row - 1) * 24 * ns.Scale("barSize")
+end
+
+function ns.BelowBars()
+    local _, down = BarSpot(4)
+    return UIParent, math.max(182, reserved + down + 6) -- 182: right under the game's own messages
+end
+
+function ns.SizeCommand(rest)
+    local names = { arrow = "arrowSize", messages = "textSize", bars = "barSize", card = "cardSize" }
+    local name, percent = (rest or ""):lower():match("^(%a+)%s+(%d+)")
+    if not names[name or ""] then
+        ns.Print("Usage: /sl size arrow 120, or messages, bars or card with a number from 50 to 200", true)
+        return
+    end
+    ns.SetSize(names[name], tonumber(percent))
+    ns.Print(("Size of %s: %d%%."):format(name, ns.db[names[name]]), true)
+end
+
 -- What shows near the top of the screen hangs from here, so it can make room for the waypoint arrow.
 local topAnchor
 function ns.TopAnchor()
@@ -543,12 +792,14 @@ function ns.ReserveTop(height)
     local anchor = ns.TopAnchor()
     anchor:ClearAllPoints()
     anchor:SetPoint("TOP", UIParent, "TOP", 0, -height)
+    reserved = height
+    for _, s in ipairs(sized) do if s.default == ns.BelowBars then Place(s) end end
 end
 
--- A small movable bar used by session goals and the flight timer. fixed: doesn't make room for the arrow.
-function ns.CreateBar(name, posKey, defaultY, fixed)
+-- A small movable bar, such as the session goal or the flight timer. row: see BarSpot.
+function ns.CreateBar(name, posKey, row)
     local f = CreateFrame("Frame", name, UIParent)
-    f:SetSize(260, 18)
+    f:SetSize(260, BAR)
     f:SetClampedToScreen(true)
     f:SetMovable(true)
     f:EnableMouse(true)
@@ -559,9 +810,7 @@ function ns.CreateBar(name, posKey, defaultY, fixed)
         local point, _, relPoint, x, y = self:GetPoint()
         ns.db[posKey] = { point, relPoint, x, y }
     end)
-    local pos = ns.db[posKey]
-    if pos then f:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
-    else f:SetPoint("TOP", fixed and UIParent or ns.TopAnchor(), "TOP", 0, defaultY) end
+    ns.Sized(f, "barSize", posKey, function() return BarSpot(row) end)
 
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
@@ -610,8 +859,18 @@ frame:SetScript("OnEvent", function(_, event, ...)
     end
 end)
 
+local isNew = false
+ns.On("PLAYER_LOGIN", function()
+    if not isNew then return end
+    C_Timer.After(8, function()
+        ns.Print("Welcome! Click the gear on the edge of your minimap to open Streamline. Its Switches page has one-click "
+            .. "setups: Just the basics, or Everything.", true)
+    end)
+end)
+
 ns.On("ADDON_LOADED", function(_, name)
     if name ~= ADDON then return end
+    isNew = StreamlineDB == nil
     StreamlineDB = StreamlineDB or {}
     local saved = StreamlineDB.savedChoices -- set while everything is turned off
     for key, from in pairs(SPLIT_FROM) do
@@ -701,6 +960,12 @@ local function Help()
         "/sl perf  - frame rate, addon CPU and memory use, and your graphics card",
         "/sl goal 30  /  /sl goal gold 100  /  /sl goal clear  - session goal bar",
         "/sl way 45.2 67.8 [note]  /  /sl way clear  - waypoint arrow",
+        "/sl near repair  - point the arrow to the closest one you know (also vendor, mail, flight, inn, herbs or ore)",
+        "/sl hearth  - where your hearthstone takes you, when it's ready, and your rested experience",
+        "/sl dungeon  - your dungeon and raid quests, and what each still needs",
+        "/sl group  - which quests your group shares, who still needs what, and links to share",
+        "/sl level  - time, kills, quests and gold of the level you're on",
+        "/sl find <part of an item's name>  - which of your characters has it",
         "/sl note Name text  /  /sl unnote Name  /  /sl notes  - player notes ('target' works as a name; add -Realm for other realms)",
         "/sl shopping  - with a profession open: skill-up recipes and the materials you need",
         "/sl ranks  - spells on your action bars that you know a higher rank of",
@@ -709,6 +974,8 @@ local function Help()
         "/sl sort  - sort your bags",
         "/sl sell  - sell gray junk (vendor must be open)",
         "/sl bagwarn <number>  - warn at this many free bag slots",
+        "/sl size arrow 120  - size in percent of the arrow, messages, bars or card",
+        "/sl setup basics  /  everything  /  mine  - turn on just the basics or every helper, or go back to your choices",
         "/sl status  - every option with its number, on or off, and your free bag slots",
         "/sl toggle <option>  - switch an option: its number from /sl status, or a word from its name",
         "/sl off <option>  /  /sl on <option>  - turn one option off or on, for example /sl off 3",
@@ -783,9 +1050,25 @@ SlashCmdList.STREAMLINE = function(msg)
     elseif cmd == "ranks" or cmd == "rank" then
         ns.RanksCommand()
     elseif cmd == "train" or cmd == "trainer" then
-        ns.TrainCommand()
+        ns.SpellsAndTalents()
     elseif cmd == "check" or cmd == "supplies" then
         ns.CheckCommand()
+    elseif cmd == "near" or cmd == "nearest" then
+        ns.NearCommand(rest)
+    elseif cmd == "hearth" or cmd == "hearthstone" then
+        ns.HearthCommand()
+    elseif cmd == "dungeon" or cmd == "dungeons" then
+        ns.DungeonCommand()
+    elseif cmd == "group" or cmd == "party" then
+        ns.GroupCommand()
+    elseif cmd == "level" then
+        ns.LevelCommand()
+    elseif cmd == "find" then
+        ns.FindItem(rest)
+    elseif cmd == "size" then
+        ns.SizeCommand(rest)
+    elseif cmd == "setup" then
+        ns.SetupCommand(rest)
     elseif cmd == "sort" then
         ns.SortBags()
     elseif cmd == "sell" then

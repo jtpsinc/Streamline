@@ -85,7 +85,7 @@ end
 table.insert(ns.inits, function()
     frame = CreateFrame("Frame", nil, UIParent)
     frame:SetSize(400, 20)
-    frame:SetPoint("TOP", ns.TopAnchor(), "TOP", 0, -36)
+    ns.Sized(frame, "textSize", nil, ns.BuffLineSpot)
     text = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     text:SetPoint("CENTER")
     text:SetTextColor(1, 0.55, 0.1)

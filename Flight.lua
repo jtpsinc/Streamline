@@ -79,7 +79,7 @@ if TakeTaxiNode then
 end
 
 table.insert(ns.inits, function()
-    bar = ns.CreateBar("StreamlineFlightBar", "flightPos", -84)
+    bar = ns.CreateBar("StreamlineFlightBar", "flightPos", 2)
     bar:SetWidth(320)
     bar.bar:SetStatusBarColor(0.3, 0.8, 0.3)
 end)

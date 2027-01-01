@@ -71,7 +71,7 @@ local function Refresh()
 end
 
 table.insert(ns.inits, function()
-    bar = ns.CreateBar("StreamlineGoalBar", "goalPos", -60)
+    bar = ns.CreateBar("StreamlineGoalBar", "goalPos", 1)
     bar:SetWidth(320)
 end)
 ns.On("PLAYER_ENTERING_WORLD", Refresh)

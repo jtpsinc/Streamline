@@ -25,26 +25,39 @@ ns.RefreshTools = Refresh
 ---------------------------------------------------------------------------
 -- The answer box
 ---------------------------------------------------------------------------
+local shown = 0          -- counts up each time the box changes
 local function Fill(lines)
+    shown = shown + 1
     boxText:SetText(table.concat(lines, "\n"))
     boxPage:SetHeight(boxText:GetStringHeight() + 20)
     boxScroll:SetVerticalScroll(0)
 end
 
+-- Lists of items can be missing names the game is still loading. Look again in a second, a few times,
+-- unless the box shows something else by then.
+local function LookAgain(redo, tries)
+    if not ns.loadingItems or tries == 0 then return end
+    local this = shown
+    C_Timer.After(1, function() if shown == this then redo(tries - 1) end end)
+end
+
 -- Run something and show what it says. from = what makes the list it ends with, if it does.
-local function Run(fn, arg, from, silent)
+local function Run(fn, arg, from, silent, tries)
+    ns.loadingItems = nil
     list = ns.Catch(fn, arg)
     if #list == 0 then list[1] = silent or "Done." end
     again = from
     Fill(list)
     Refresh()
+    LookAgain(function(left) Run(fn, arg, from, silent, left) end, tries or 3)
 end
 
 local function ShowList(fn, arg) Run(fn, arg, { fn, arg }) end
 
 -- Clickable text in the answer: what it says goes on top, with the list still under it.
-local function FollowLink(_, link, text, mouseButton)
+local function FollowLink(_, link, text, mouseButton, tries)
     local ours, changed
+    ns.loadingItems = nil
     local lines = ns.Catch(function() ours, changed = ns.FollowLink(link) end)
     if not ours then
         pcall(SetItemRef, link, text, mouseButton) -- an item
@@ -55,6 +68,7 @@ local function FollowLink(_, link, text, mouseButton)
     for _, line in ipairs(list) do lines[#lines + 1] = line end
     Fill(lines)
     Refresh()
+    LookAgain(function(left) FollowLink(nil, link, text, mouseButton, left) end, tries or 3)
 end
 
 local function BuildBox(parent)
@@ -150,30 +164,10 @@ local function Next(numbers, value, way)
 end
 
 ---------------------------------------------------------------------------
--- Restock: drop an item on the square, pick how many, add it
+-- A square you can drop an item on, and a box to write in
 ---------------------------------------------------------------------------
-local function TakeFromCursor()
-    local kind, id = GetCursorInfo()
-    if kind == "merchant" and GetMerchantItemID then kind, id = "item", GetMerchantItemID(id) end
-    if kind ~= "item" or not id then
-        Run(function() ns.Print("Pick up an item from your bags or a vendor and drop it on the square.", true) end)
-        return
-    end
-    ClearCursor()
-    restockItem = id
-    Refresh()
-end
-
-local function AddRestock()
-    if not restockItem then
-        ns.Print("First drag an item from your bags or a vendor onto the square.", true)
-        return
-    end
-    ns.RestockCommand(("add %d %d"):format(restockItem, restockCount))
-    ns.RestockCommand("list")
-end
-
-local function BuildRestock(page, y)
+-- take(id) runs when an item is dropped. Returns the square's icon.
+local function ItemSquare(page, y, title, tip, take)
     local slot = CreateFrame("Button", nil, page)
     slot:SetSize(30, 30)
     slot:SetPoint("TOPLEFT", LEFT, y + 2)
@@ -187,10 +181,77 @@ local function BuildRestock(page, y)
     local icon = slot:CreateTexture(nil, "ARTWORK")
     icon:SetPoint("TOPLEFT", 2, -2)
     icon:SetPoint("BOTTOMRIGHT", -2, 2)
+    local function TakeFromCursor()
+        local kind, id = GetCursorInfo()
+        if kind == "merchant" and GetMerchantItemID then kind, id = "item", GetMerchantItemID(id) end
+        if kind ~= "item" or not id then
+            Run(function() ns.Print("Pick up an item from your bags or a vendor and drop it on the square.", true) end)
+            return
+        end
+        ClearCursor()
+        take(id)
+    end
     slot:SetScript("OnReceiveDrag", TakeFromCursor)
     slot:SetScript("OnClick", TakeFromCursor)
-    AddTip(slot, "Item to restock", "Drag an item here from your bags or a vendor. Streamline buys more of it at vendors "
-        .. "that sell it, up to the number you pick.")
+    AddTip(slot, title, tip)
+    return icon
+end
+
+-- done(text) runs on Enter. Returns the box, or nil if this game version has none.
+local function TextBox(page, x, y, width, done)
+    local ok, edit = pcall(CreateFrame, "EditBox", nil, page, "InputBoxTemplate")
+    if not ok then return nil end
+    edit:SetSize(width, 22)
+    edit:SetPoint("TOPLEFT", x, y - 1)
+    edit:SetAutoFocus(false)
+    edit:SetMaxLetters(200)
+    function edit.Done()
+        edit:ClearFocus()
+        done((edit:GetText() or ""):match("^%s*(.-)%s*$"))
+    end
+    edit:SetScript("OnEnterPressed", edit.Done)
+    edit:SetScript("OnEscapePressed", edit.ClearFocus)
+    return edit
+end
+
+---------------------------------------------------------------------------
+-- Find an item: which of your characters has it
+---------------------------------------------------------------------------
+local function BuildFind(page, y)
+    local function Find(what) Run(ns.FindItem, what) end
+    local icon
+    icon = ItemSquare(page, y, "Item to find", "Drag an item here from your bags to see which of your characters have it, and "
+        .. "how many.", function(id)
+        icon:SetTexture(ItemIcon and ItemIcon(id) or nil)
+        Find(id)
+    end)
+    local edit = TextBox(page, LEFT + 44, y, WIDTH * 3 + GAP * 2 - 50, Find)
+    local find = ns.MakeButton(page, "Find", WIDTH)
+    find:SetPoint("TOPLEFT", LEFT + 3 * (WIDTH + GAP), y)
+    find:SetScript("OnClick", function() if edit then edit.Done() else Find("") end end)
+    AddTip(find, "Find", "Looks for the name in the box in the bags and banks of all your characters on this realm. "
+        .. "To see everything one of them has, click My characters, then Items.")
+    return y - ROW - 12
+end
+
+---------------------------------------------------------------------------
+-- Restock: drop an item on the square, pick how many, add it
+---------------------------------------------------------------------------
+local function AddRestock()
+    if not restockItem then
+        ns.Print("First drag an item from your bags or a vendor onto the square.", true)
+        return
+    end
+    ns.RestockCommand(("add %d %d"):format(restockItem, restockCount))
+    ns.RestockCommand("list")
+end
+
+local function BuildRestock(page, y)
+    local icon = ItemSquare(page, y, "Item to restock", "Drag an item here from your bags or a vendor. Streamline buys more of "
+        .. "it at vendors that sell it, up to the number you pick.", function(id)
+        restockItem = id
+        Refresh()
+    end)
 
     local name = Label(page, LEFT + 36, y, 200)
     refreshers[#refreshers + 1] = function()
@@ -238,6 +299,27 @@ local function BuildGoals(page, y)
 end
 
 ---------------------------------------------------------------------------
+-- Sizes
+---------------------------------------------------------------------------
+local SIZES = {
+    { "arrowSize", "Arrow" }, { "textSize", "Messages" }, { "barSize", "Bars" }, { "cardSize", "Card" },
+}
+
+local function BuildSizes(page, y)
+    for i, s in ipairs(SIZES) do
+        local size, name = s[1], s[2]
+        Stepper(page, LEFT + (i - 1) * (WIDTH + GAP), y, WIDTH - 52, function() return ("%s %d%%"):format(name, ns.db[size]) end,
+            function(way)
+                ns.SetSize(size, ns.db[size] + way * 10)
+                -- Something to look at, if it isn't on your screen already.
+                if size == "textSize" then ns.ScreenText("Big messages look like this") end
+                if size == "cardSize" then ns.PreviewCard() end
+            end)
+    end
+    return y - ROW - 8
+end
+
+---------------------------------------------------------------------------
 -- Notes about your target
 ---------------------------------------------------------------------------
 local function QuickNote(text)
@@ -246,33 +328,32 @@ local function QuickNote(text)
 end
 
 local function BuildOwnNote(page, y)
-    local ok, edit = pcall(CreateFrame, "EditBox", nil, page, "InputBoxTemplate")
-    if not ok then return y end
-    edit:SetSize(WIDTH * 3 + GAP * 2 - 8, 22)
-    edit:SetPoint("TOPLEFT", LEFT + 8, y - 1)
-    edit:SetAutoFocus(false)
-    edit:SetMaxLetters(200)
-    local function Save()
-        local text = (edit:GetText() or ""):match("^%s*(.-)%s*$")
-        edit:ClearFocus()
+    local edit
+    edit = TextBox(page, LEFT + 8, y, WIDTH * 3 + GAP * 2 - 8, function(text)
         if text == "" then
             Run(function() ns.Print("Write something in the box first, or use one of the buttons above it.", true) end)
             return
         end
-        Run(ns.AddToNote, text)
-        edit:SetText("")
-    end
-    edit:SetScript("OnEnterPressed", Save)
-    edit:SetScript("OnEscapePressed", edit.ClearFocus)
+        -- What you wrote stays in the box until it's really saved.
+        local saved
+        Run(function() saved = ns.AddToNote(text) end)
+        if saved then edit:SetText("") end
+    end)
+    if not edit then return y end
     local save = ns.MakeButton(page, "Save my own words", WIDTH)
     save:SetPoint("TOPLEFT", LEFT + 3 * (WIDTH + GAP), y)
-    save:SetScript("OnClick", Save)
+    save:SetScript("OnClick", edit.Done)
     return y - ROW - 8
 end
 
 ---------------------------------------------------------------------------
 -- The page
 ---------------------------------------------------------------------------
+local function Nearest(label, kind, what)
+    return { label, ("Points the arrow at the closest %s you've used."):format(what),
+        function() Run(ns.PointToService, kind) end }
+end
+
 function ns.BuildTools(parent)
     local top = CreateFrame("Frame", nil, parent)
     top:SetPoint("TOPLEFT")
@@ -286,16 +367,24 @@ function ns.BuildTools(parent)
             .. "Point the arrow.", function() ShowList(ns.WhereCommand, "") end },
         { "Quest list", "Your quests by zone, with their experience and gold and about how long each will take.",
             function() ShowList(ns.QuestsCommand) end },
-        { "New spells", "What you can learn from the trainers you've visited, and what it costs.",
-            function() ShowList(ns.TrainCommand) end },
+        { "Dungeon quests", "Your quests for dungeons and raids, and what each still needs. Inside one, those for it come first.",
+            function() ShowList(ns.DungeonCommand) end },
+        { "Group quests", "Which quests your group shares, what everyone still needs, and links to share the rest.",
+            function() ShowList(ns.GroupCommand) end },
+        { "New spells", "What you can learn from the trainers you've visited and what it costs, and any talent points you "
+            .. "haven't spent.", function() ShowList(ns.SpellsAndTalents) end },
         { "Gear and supplies", "How worn your gear is, and how much food, water and ammo you have.",
             function() ShowList(ns.CheckCommand) end },
         { "Old spell ranks", "Spells on your action bars that you know a higher rank of.",
             function() ShowList(ns.RanksCommand) end },
+        { "Hearthstone", "Where your hearthstone takes you, when it's ready, and how much rested experience you have.",
+            function() ShowList(ns.HearthCommand) end },
+        { "This level", "Time, kills, quests, deaths and gold since this level began.",
+            function() ShowList(ns.LevelCommand) end },
         { "Attacks", "Attacks, fights and damage this session.", function() ShowList(ns.AttacksCommand) end },
         { "Performance", "Frame rate, addon CPU and memory use, and your graphics card.",
             function() ShowList(ns.PerfCommand) end },
-        { "My characters", "Gold and levels of all your characters on this realm.",
+        { "My characters", "Gold and levels of all your characters on this realm, and what each one has.",
             function() ShowList(ns.AltsCommand, "") end },
         { "Profession help", "With a profession window open: what can still raise your skill, and the materials you need.",
             function() ShowList(ns.ShoppingCommand) end },
@@ -313,6 +402,16 @@ function ns.BuildTools(parent)
         { "Nearest quest", "Points the arrow at the quest closest to you.", function() Run(ns.PointToNearest) end },
         { "My trainer", "Points the arrow at the trainer who can teach you the most right now.",
             function() Run(ns.PointToTrainer) end },
+        Nearest("Repairs", "repair", "vendor who repairs gear"),
+        Nearest("Vendor", "vendor", "vendor"),
+        Nearest("Mailbox", "mail", "mailbox"),
+        { "Flight master", "Points the arrow at the closest flight master on the map or that you've talked to.",
+            function() Run(ns.PointToService, "flight") end },
+        Nearest("Inn", "inn", "innkeeper"),
+        { "Herbs", "Points the arrow at the closest spot where you've picked herbs. Click again for the next one.",
+            function() Run(ns.PointToGather, "herb") end },
+        { "Ore", "Points the arrow at the closest spot where you've mined. Click again for the next one.",
+            function() Run(ns.PointToGather, "ore") end },
         { "Mark this spot", "Remembers where you're standing, so the arrow can lead you back here.",
             function() Run(ns.MarkSpot) end },
         { "Clear the arrow", "Removes the arrow until you pick something, or accept a new quest.",
@@ -335,6 +434,7 @@ function ns.BuildTools(parent)
             function() Run(ns.StatsCommand, "reset yes") end, confirm = true },
     })
 
+    y = BuildFind(page, Header(page, y, "Find an item  |cffaaaaaa(drop it on the square, or write part of its name)|r") - 2)
     y = BuildGoals(page, Header(page, y, "Goal"))
     y = BuildRestock(page, Header(page, y, "Restock at vendors") - 2)
 
@@ -345,6 +445,8 @@ function ns.BuildTools(parent)
             function() ShowList(ns.AskToRemoveNote) end },
     }) + 6
     y = BuildOwnNote(page, y)
+
+    y = BuildSizes(page, Header(page, y, "Sizes  |cffaaaaaa(the arrow, big messages, bars and quest card)|r"))
 
     y = Header(page, y, "Warn me when my bags have this many free slots")
     Stepper(page, LEFT, y, 70, function() return ns.db.bagWarnAt .. (ns.db.bagWarnAt == 1 and " slot" or " slots") end,
