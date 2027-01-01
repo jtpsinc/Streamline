@@ -60,7 +60,7 @@ end
 
 function ns.ShoppingCommand()
     if not professionOpen then
-        ns.Print("Open a profession window first, then type /sl shopping.", true)
+        ns.Print("Open a profession window first, then try this again.", true)
         return
     end
     local ok, recipes = pcall(Recipes)
@@ -92,11 +92,11 @@ function ns.ShoppingCommand()
             totals[key] = totals[key] or { name = r.name or "?", need = 0, have = have }
             totals[key].need = totals[key].need + r.need
         end
-        DEFAULT_CHAT_FRAME:AddMessage(("   %s%s|r: %s"):format(
+        ns.Line(("   %s%s|r: %s"):format(
             recipe.color == "orange" and "|cffff8040" or "|cffffff00", recipe.name, table.concat(parts, ", ")))
     end
     if #recipes > MAX_RECIPES then
-        DEFAULT_CHAT_FRAME:AddMessage(("   ...and %d more."):format(#recipes - MAX_RECIPES))
+        ns.Line(("   ...and %d more."):format(#recipes - MAX_RECIPES))
     end
 
     local list = {}
@@ -105,8 +105,8 @@ function ns.ShoppingCommand()
     end
     table.sort(list)
     if #list > 0 then
-        DEFAULT_CHAT_FRAME:AddMessage("   To craft all of these once, you still need: " .. table.concat(list, ", ") .. ".")
+        ns.Line("   To craft all of these once, you still need: " .. table.concat(list, ", ") .. ".")
     else
-        DEFAULT_CHAT_FRAME:AddMessage("   You have everything to craft all of these once.")
+        ns.Line("   You have everything to craft all of these once.")
     end
 end

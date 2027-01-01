@@ -256,12 +256,8 @@ end
 ---------------------------------------------------------------------------
 -- Chat, with a clickable quest name and arrow link
 ---------------------------------------------------------------------------
-local function Link(kind, q, text)
-    return ("|Haddon:Streamline:%s:%d|h[%s]|h"):format(kind, q.id, text)
-end
-
-local function QuestLink(q) return "|cffffd200" .. Link("quest", q, q.title) .. "|r" end
-local function ArrowLink(q) return "|cff33ff33" .. Link("arrow", q, "Point the arrow") .. "|r" end
+local function QuestLink(q) return ns.Link("quest", q.id, q.title, "ffd200") end
+local function ArrowLink(q) return ns.Link("arrow", q.id, "Point the arrow") end
 
 local function ChatLine(q)
     local start = (q.done and "Turn in " or "New quest ") .. QuestLink(q) .. ": "
@@ -278,11 +274,11 @@ local function ShowDetails(questID)
     local q = Look(questID)
     if not q then
         ns.Print("That quest isn't in your quest log anymore.", true)
-    elseif ns.db.questCard then
+    elseif ns.db.questCard and not ns.InWindow() then
         ShowCard(questID, 60)
     else
         ns.Print("|cffffd200" .. q.title .. "|r" .. (q.spot and ("  " .. ArrowLink(q)) or ""), true)
-        for _, text in ipairs(DetailLines(q)) do DEFAULT_CHAT_FRAME:AddMessage("   " .. text) end
+        for _, text in ipairs(DetailLines(q)) do ns.Line("   " .. text) end
     end
 end
 
@@ -299,10 +295,7 @@ local function AutoArrow()
     return canLocate and ns.db.questArrow and ns.db.waypointArrow
 end
 
--- If the arrow has nothing to point at, give it the nearest quest. The quest log can take a moment
--- to load after logging in, so this can try a few times.
-local function PointNearest(tries)
-    if not AutoArrow() or ns.GetWaypoint() then return end
+local function Nearest()
     local best, bestYards
     for i = 1, (QL.GetNumQuestLogEntries() or 0) do
         local info = QL.GetInfo(i)
@@ -310,12 +303,22 @@ local function PointNearest(tries)
         local yards = q and q.aim and select(2, Range(q.aim))
         if yards and (not bestYards or yards < bestYards) then best, bestYards = q, yards end
     end
+    return best
+end
+
+-- If the arrow has nothing to point at, give it the nearest quest. The quest log can take a moment
+-- to load after logging in, so this can try a few times.
+local function PointNearest(tries)
+    if not AutoArrow() or ns.GetWaypoint() then return end
+    local best = Nearest()
     if best then
         Aim(best, true)
     elseif tries > 1 then
         C_Timer.After(4, function() PointNearest(tries - 1) end)
     end
 end
+
+function ns.PointNearest() PointNearest(1) end
 
 local function Announce(questID, tries, isNew)
     if not (ns.db.questGuide or ns.db.questCard or AutoArrow()) then announcing[questID] = nil return end
@@ -346,20 +349,96 @@ function ns.QuestFinished(questID)
     StartAnnouncing(questID, false)
 end
 
+local function NoPlace(q)
+    ns.Print("The game has no map location for " .. q.title .. ", so the arrow can't point to it.", true)
+end
+
 function ns.PointToQuest(questID)
     local q = Look(questID)
     if not q then
         ns.Print("That quest isn't in your quest log anymore.", true)
-    elseif not q.spot then
-        ns.Print("The game has no map location for " .. q.title .. ", so the arrow can't point to it.", true)
+    elseif not q.aim then
+        NoPlace(q)
     else
         Aim(q)
-        ns.Print(("The arrow at the top of your screen points to %s. Clear it with /sl way clear."):format(q.title), true)
-        if not ns.db.waypointArrow then
-            ns.Print("The waypoint arrow is turned off. Type /sl on waypoint to show it.", true)
-        end
+        ns.ArrowPointsTo(q.title)
     end
 end
+
+-- The button in the Streamline window: the nearest quest, whatever the arrow points at now.
+function ns.PointToNearest()
+    local q = canLocate and Nearest()
+    if not q then
+        ns.Print("None of your quests has a place on the map you can get to from here.", true)
+        return
+    end
+    Aim(q, true)
+    ns.ArrowPointsTo(q.title)
+end
+
+---------------------------------------------------------------------------
+-- Clicking a quest points the arrow at it: in the list on your screen, in the quest log, or its icon
+-- there and on the map. These only listen for what the game does when you click.
+---------------------------------------------------------------------------
+local clicked            -- the quest you just clicked, until the next frame
+local reading            -- the quest whose details are open in the quest log
+local noPlaceTold = {}
+
+local function FollowClick()
+    local questID = clicked
+    clicked = nil
+    if not questID or not (canLocate and ns.db.clickArrow and ns.db.waypointArrow) then return end
+    local q = Look(questID)
+    if not q then return end -- not in your log, such as a quest in an area you're passing through
+    local wp = ns.GetWaypoint()
+    if not q.aim then
+        if not noPlaceTold[questID] then NoPlace(q) end
+        noPlaceTold[questID] = true
+    elseif wp and wp.quest == questID then
+        wp.auto = nil -- it's your pick now, so a new quest won't take the arrow
+    else
+        Aim(q)
+        ns.ArrowPointsTo(q.title, true)
+    end
+end
+
+local function Clicked(questID)
+    if not questID or questID == 0 then return end
+    if not clicked then C_Timer.After(0, FollowClick) end
+    clicked = questID
+end
+
+-- Run fn after one of the game's functions, if this game version has it.
+local function After(owner, name, fn)
+    if hooksecurefunc and type(owner) == "table" and type(owner[name]) == "function" then
+        hooksecurefunc(owner, name, fn)
+    end
+end
+
+table.insert(ns.inits, function()
+    -- A quest's name. The game also shows the same details again whenever your quest log changes, so
+    -- only a different quest, or opening it from the list on your screen, counts as a click.
+    After(_G, "QuestMapFrame_ShowQuestDetails", function(questID)
+        if questID ~= reading then Clicked(questID) end
+        reading = questID
+    end)
+    After(_G, "QuestMapFrame_CloseQuestDetails", function() reading = nil end)
+    After(_G, "QuestMapFrame_OpenToQuestDetails", Clicked)
+
+    -- A quest's round icon, or "Focus" in its right-click menu. The game also focuses a quest by itself
+    -- when you accept one; that isn't a click.
+    After(C_SuperTrack, "SetSuperTrackedQuestID", Clicked)
+    After(QuestUtil, "CheckAutoSuperTrackQuest", function(questID)
+        if clicked == questID then clicked = nil end
+    end)
+    -- Clicking the icon of the quest the game already focuses on turns its focus off instead.
+    After(C_SuperTrack, "ClearAllSuperTracked", function()
+        pcall(function()
+            local under = GetMouseFoci()[1]
+            if under and under.GetQuestID then Clicked(under:GetQuestID()) end
+        end)
+    end)
+end)
 
 local following = false
 local function Follow()
@@ -403,7 +482,7 @@ function ns.WhereCommand(rest)
     end
     if #quests == 0 then
         ns.Print(word == "" and "Your quest log is empty (or every zone in it is collapsed)."
-            or "No quest in your log matches that. Type /sl where to list them.", true)
+            or "No quest in your log matches that.", true)
         return
     end
     if word ~= "" and #quests == 1 then ShowDetails(quests[1].id) return end
@@ -414,7 +493,7 @@ function ns.WhereCommand(rest)
     end)
     ns.Print("where your quests are, nearest first. Click a name for details:", true)
     for _, q in ipairs(quests) do
-        DEFAULT_CHAT_FRAME:AddMessage(("   %s: %s%s"):format(QuestLink(q),
+        ns.Line(("   %s: %s%s"):format(QuestLink(q),
             q.done and "|cff33ff33turn in|r at " or "",
             q.spot and (PlaceAndRange(q.spot) .. "  " .. ArrowLink(q)) or "no map location"))
     end
@@ -471,13 +550,10 @@ if canLocate then
     end)
     ns.OnOptionChanged("waypointArrow", function() PointNearest(1) end)
 
+    ns.OnLink("quest", function(id) ShowDetails(tonumber(id)) end)
+    ns.OnLink("arrow", function(id) ns.PointToQuest(tonumber(id)) end)
+
     if EventRegistry and EventRegistry.RegisterCallback then
-        -- Clicking one of the links above in chat.
-        EventRegistry:RegisterCallback("SetItemRef", function(_, link)
-            local kind, id = tostring(link):match("^addon:Streamline:(%a+):(%d+)$")
-            if kind == "quest" then ShowDetails(tonumber(id))
-            elseif kind == "arrow" then ns.PointToQuest(tonumber(id)) end
-        end, ns)
         -- Pointing at a quest in the quest log.
         EventRegistry:RegisterCallback("QuestMapLogTitleButton.OnEnter", function(_, _, questID)
             local q = ns.db and ns.db.questTooltip and questID and Look(questID)

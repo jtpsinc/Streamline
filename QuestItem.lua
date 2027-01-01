@@ -151,8 +151,11 @@ table.insert(ns.inits, function()
     bg:SetColorTexture(0.1, 0.8, 0.3, 0.4)
     local label = mover:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     label:SetPoint("CENTER")
-    label:SetText("Quest item button: drag me, then /sl move")
+    label:SetText("Quest item button: drag me, right-click when done")
     mover:EnableMouse(true)
+    mover:SetScript("OnMouseUp", function(_, mouseButton)
+        if mouseButton == "RightButton" then ns.ToggleMover() end
+    end)
     mover:RegisterForDrag("LeftButton")
     mover:SetScript("OnDragStart", function()
         if not InCombatLockdown() then anchor:StartMoving() end
@@ -178,7 +181,7 @@ function ns.ToggleMover()
         ns.Print("Quest item button locked.", true)
     else
         mover:Show()
-        ns.Print("Drag the green box to move the quest item button, then type /sl move again to lock it.", true)
+        ns.Print("Drag the green box to move the quest item button. Right-click it when you're done.", true)
     end
 end
 

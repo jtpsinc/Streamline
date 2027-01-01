@@ -81,13 +81,12 @@ local function ShowTip(self)
     if self:GetScript("OnUpdate") then return end -- not while dragging
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:SetText("Streamline " .. ns.Version(), 1, 1, 1)
-    GameTooltip:AddLine("|cffffd100Click|r  open the options")
+    GameTooltip:AddLine("|cffffd100Click|r  open Streamline's tools and switches")
     GameTooltip:AddLine("|cffffd100Right-click|r  show or hide the stats window")
     GameTooltip:AddLine("|cffffd100Drag|r  move this button around the minimap")
     if ns.AllOff() then
-        GameTooltip:AddLine("Everything is turned off. Click to open the options and turn it back on.", 1, 0.35, 0.35, true)
+        GameTooltip:AddLine("Everything is turned off. Click, then choose Switches to turn it back on.", 1, 0.35, 0.35, true)
     end
-    GameTooltip:AddLine("Hide this button with /sl off minimap.", 0.6, 0.6, 0.6)
     GameTooltip:Show()
 end
 

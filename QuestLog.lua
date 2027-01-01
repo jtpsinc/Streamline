@@ -51,7 +51,7 @@ function ns.QuestsCommand()
     local totalXP, totalTime, timed = 0, 0, 0
     for _, z in ipairs(order) do
         table.sort(zones[z], function(a, b) return a.xp > b.xp end)
-        DEFAULT_CHAT_FRAME:AddMessage("  |cffffd200" .. z .. "|r")
+        ns.Line("  |cffffd200" .. z .. "|r")
         for _, q in ipairs(zones[z]) do
             totalXP = totalXP + q.xp
             local rewards = {}
@@ -62,17 +62,21 @@ function ns.QuestsCommand()
                 totalTime, timed = totalTime + left, timed + 1
                 rewards[#rewards + 1] = "|cff66ccffabout " .. ns.Duration(left) .. " left|r"
             end
-            DEFAULT_CHAT_FRAME:AddMessage(("    %s[%d] %s|r%s%s%s"):format(
-                LevelColor(q.level), q.level, q.title,
+            local color = LevelColor(q.level)
+            local title = ("%s[%d] %s|r"):format(color, q.level, q.title)
+            if ns.InWindow() then -- there, clicking a quest shows its details
+                title = ("%s%d|r %s"):format(color, q.level, ns.Link("quest", q.id, q.title, color:match("%x%x%x%x%x%x$")))
+            end
+            ns.Line(("    %s%s%s%s"):format(title,
                 q.group and " (group)" or "",
                 q.done and " |cff33ff33ready to turn in|r" or "",
                 #rewards > 0 and ("  " .. table.concat(rewards, ", ")) or ""))
         end
     end
-    DEFAULT_CHAT_FRAME:AddMessage(("  %s xp waiting in your quest log. Collapsed zones aren't included."):format(
+    ns.Line(("  %s xp waiting in your quest log. Collapsed zones aren't included."):format(
         ns.Num(totalXP)))
     if timed > 0 then
-        DEFAULT_CHAT_FRAME:AddMessage(("  About %s of objectives left in the %d quest%s with an estimate, not counting travel."):format(
+        ns.Line(("  About %s of objectives left in the %d quest%s with an estimate, not counting travel."):format(
             ns.Duration(totalTime), timed, timed == 1 and "" or "s"))
     end
 end

@@ -124,6 +124,48 @@ function ns.NoteCommand(rest)
     end
 end
 
+-- The quick-note buttons in the Streamline window. They add to a note you already have, never replace it.
+function ns.AddToNote(text)
+    local key = ResolvePlayer("target")
+    if not key then
+        ns.Print("Click another player first, so they're your target.", true)
+        return
+    end
+    local note = Notes()[key]
+    if note and note:lower():find(text:lower(), 1, true) then
+        text = note
+    elseif note then
+        text = note .. ", " .. text
+    end
+    ns.NoteCommand("target " .. text)
+end
+
+function ns.AskToRemoveNote()
+    local key = ResolvePlayer("target")
+    local note, from
+    if key then note, from = Find(key) end
+    if not key then
+        ns.Print("Click another player first, so they're your target.", true)
+    elseif not note then
+        ns.Print("You have no note for " .. Label(key) .. ".", true)
+    else
+        ns.Print(("%s: %s  %s"):format(Label(from), note, ns.Link("unnote", from, "Remove this note", "ff5555")), true)
+    end
+end
+
+ns.OnLink("unnote", function(key)
+    local note = Notes()[key]
+    if not note then return true end
+    ns.Print(("Remove your note for %s? %s"):format(Label(key), ns.Link("unnoteyes", key, "Yes, remove", "ff5555")), true)
+end)
+ns.OnLink("unnoteyes", function(key)
+    if Notes()[key] then
+        Notes()[key] = nil
+        ns.Print("Removed your note for " .. Label(key) .. ".", true)
+    end
+    return true
+end)
+
 function ns.UnnoteCommand(rest)
     local key, oneRealm = ResolvePlayer((rest or ""):match("^(%S*)"))
     if not key then
@@ -149,12 +191,14 @@ function ns.NotesCommand()
     local keys = {}
     for key in pairs(notes) do keys[#keys + 1] = key end
     if #keys == 0 then
-        ns.Print("You haven't written any player notes yet. Try /sl note target great healer", true)
+        ns.Print("You haven't written any player notes yet. Click a player, then use the note buttons on the Tools "
+            .. "page of the Streamline window.", true)
         return
     end
     table.sort(keys)
     ns.Print("your player notes:", true)
     for _, key in ipairs(keys) do
-        DEFAULT_CHAT_FRAME:AddMessage(("   %s: %s"):format(Label(key), notes[key]))
+        ns.Line(("   %s: %s%s"):format(Label(key), notes[key],
+            ns.InWindow() and ("  " .. ns.Link("unnote", key, "Remove", "ff5555")) or ""))
     end
 end

@@ -131,11 +131,11 @@ end
 
 local function List(found)
     for _, e in ipairs(found) do
-        DEFAULT_CHAT_FRAME:AddMessage(("   |cffffd100%s|r: %s is on %s. You know %s."):format(e.name,
+        ns.Line(("   |cffffd100%s|r: %s is on %s. You know %s."):format(e.name,
             e.text ~= "" and e.text or "a lower rank", table.concat(e.spots, " and "),
             e.top.text ~= "" and e.top.text or "a higher one"))
     end
-    DEFAULT_CHAT_FRAME:AddMessage("   To update one, drag the higher rank from your spell book onto it.")
+    ns.Line("   To update one, drag the higher rank from your spell book onto it.")
 end
 
 ---------------------------------------------------------------------------

@@ -193,18 +193,32 @@ function ns.RestockCommand(rest)
         end
     elseif sub == "list" or sub == "" then
         if not next(wants) then
-            ns.Print("Your restock list is empty. Add something with /sl restock add [item] 20", true)
+            ns.Print("Your restock list is empty. Add something under Restock on the Tools page of the "
+                .. "Streamline window.", true)
             return
         end
         ns.Print("restock list for this character:", true)
         for id, count in pairs(wants) do
-            DEFAULT_CHAT_FRAME:AddMessage(("   %s: keep %d (you have %d)"):format(
-                ItemLabel(id), count, GetItemCount(id) or 0))
+            local change = ""
+            if ns.InWindow() then
+                change = ("  %s %s %s"):format(ns.Link("restock", id .. ",-5", "-5"), ns.Link("restock", id .. ",5", "+5"),
+                    ns.Link("restock", id .. ",0", "Remove", "ff5555"))
+            end
+            ns.Line(("   %s: keep %d (you have %d)%s"):format(ItemLabel(id), count, GetItemCount(id) or 0, change))
         end
         if not ns.db.restock then
-            DEFAULT_CHAT_FRAME:AddMessage("   Restocking is turned off in the options.")
+            ns.Line("   Restocking is turned off in the options.")
         end
     else
         ns.Print("Usage: /sl restock add [item] 20, /sl restock remove [item], /sl restock list", true)
     end
 end
+
+-- The links after each item in the Streamline window: keep 5 more, 5 fewer, or 0 to take it off the list.
+ns.OnLink("restock", function(what)
+    local id, change = what:match("^(%d+),(%-?%d+)$")
+    id, change = tonumber(id), tonumber(change)
+    local now = id and Wants()[id]
+    if now then ns.RestockCommand(("add %d %d"):format(id, change == 0 and 0 or math.max(now + change, 1))) end
+    return true
+end)

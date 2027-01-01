@@ -129,7 +129,7 @@ end)
 function ns.AttacksCommand()
     local s = ns.SessionStats()
     local attacks, kills, fights = s.attacks or 0, s.kills or 0, s.fights or 0
-    local function Line(text) DEFAULT_CHAT_FRAME:AddMessage("   " .. text) end
+    local function Line(text) ns.Line("   " .. text) end
 
     ns.Print(("attacks this session: %s%s"):format(ns.Num(attacks),
         kills > 0 and (" (%.1f per kill)"):format(attacks / kills) or ""), true)

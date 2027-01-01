@@ -163,7 +163,7 @@ table.insert(ns.inits, function()
         for _, line in ipairs(Lines()) do
             GameTooltip:AddDoubleLine(line[1], line[2], 1, 0.82, 0, 1, 1, 1)
         end
-        GameTooltip:AddLine("Drag to move. Turn it off with /sl toggle perfBar.", 0.6, 0.6, 0.6)
+        GameTooltip:AddLine("Drag to move. Turn it off under Switches in the Streamline window.", 0.6, 0.6, 0.6)
         GameTooltip:Show()
     end)
     bar:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -177,9 +177,9 @@ ns.OnOptionChanged("perfBar", function() UpdateBar() end)
 function ns.PerfCommand()
     ns.Print(("performance right now (version %s):"):format(ns.Version()), true)
     for _, line in ipairs(Lines()) do
-        DEFAULT_CHAT_FRAME:AddMessage("   " .. line[1] .. ": " .. line[2])
+        ns.Line("   " .. line[1] .. ": " .. line[2])
     end
-    DEFAULT_CHAT_FRAME:AddMessage("   The game doesn't share your PC's total CPU, graphics card or memory use with "
+    ns.Line("   The game doesn't share your PC's total CPU, graphics card or memory use with "
         .. "addons. To see those, press Windows+G and open the Performance widget.")
 end
 

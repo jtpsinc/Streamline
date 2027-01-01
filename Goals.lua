@@ -101,12 +101,12 @@ function ns.GoalCommand(rest)
         ns.Print(("New goal: reach level %d."):format(target), true)
     elseif a == "" and Goal() then
         local _, label, eta = Progress(Goal())
-        ns.Print(label .. ", " .. eta .. ". Type /sl goal clear to remove it.", true)
+        ns.Print(label .. ", " .. eta .. ".", true)
     else
         ns.Print("Usage: /sl goal 30 (reach level 30), /sl goal gold 100 (have 100 gold), /sl goal clear", true)
     end
     if Goal() and not ns.db.goalBar then
-        ns.Print("The goal bar is turned off. Type /sl on goal to show it.", true)
+        ns.Print("The goal bar is turned off. Turn it on under Switches in the Streamline window.", true)
     end
     Refresh()
 end

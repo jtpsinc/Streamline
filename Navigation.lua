@@ -78,8 +78,12 @@ function ns.YardsTo(mapID, x, y)
     return tx - mx, ty - my -- world x points north, world y points west
 end
 
+-- A target that goes first for now, such as your body. It isn't saved, and your waypoint is kept.
+local detour
+local function Target() return detour or Waypoint() end
+
 local function ShowArrow()
-    local wp = Waypoint()
+    local wp = Target()
     if not arrowFrame then return end
     local show = ns.db.waypointArrow and wp ~= nil
     arrowFrame:SetShown(show)
@@ -96,6 +100,23 @@ end
 
 ns.GetWaypoint = Waypoint
 
+-- wp = { map, x, y, note } or nil to go back to the waypoint.
+function ns.SetDetour(wp)
+    detour = wp
+    ShowArrow()
+end
+
+-- Say what the arrow points to now. routine = leave it out when routine chat messages are off.
+function ns.ArrowPointsTo(name, routine)
+    if not ns.db.waypointArrow then
+        ns.Print("The waypoint arrow is turned off. Turn it on under Switches in the Streamline window.", true)
+    elseif detour then
+        ns.Print(("The arrow points to %s once you're alive again."):format(name), not routine)
+    else
+        ns.Print(("The arrow points to %s."):format(name), not routine)
+    end
+end
+
 -- The waypoint, if it's one for a quest.
 function ns.QuestWaypoint()
     local wp = StreamlineCharDB and StreamlineCharDB.waypoint
@@ -105,6 +126,40 @@ end
 local function ClearWaypoint(quiet)
     ns.SetWaypoint(nil)
     if not quiet then ns.Print("Waypoint cleared.", true) end
+end
+
+-- The button in the Streamline window: remember where you're standing, so the arrow can lead you back.
+function ns.MarkSpot()
+    local ok, x, y, map = pcall(PlayerMapPos)
+    if not ok or not x then
+        ns.Print("There's no map position here to mark.", true)
+        return
+    end
+    ns.SetWaypoint({ map = map, x = x, y = y, note = "Marked spot", leaving = true })
+    ns.Print("Marked. Once you walk away, the arrow points back to this spot.", true)
+    if not ns.db.waypointArrow then ns.ArrowPointsTo("it") end
+end
+
+-- A pin you put on the game's own map works like a waypoint.
+local pinsFrom = 0 -- the game can bring back an old pin while it loads; that's not you placing one
+local function FollowPin()
+    if not (ns.db.clickArrow and ns.db.waypointArrow) then return end
+    local point = C_Map.GetUserWaypoint()
+    if point and point.uiMapID and point.position then
+        local x, y = point.position:GetXY()
+        ns.SetWaypoint({ map = point.uiMapID, x = x, y = y, note = "Map pin", pin = true })
+        ns.ArrowPointsTo("your map pin", true)
+    elseif (Waypoint() or {}).pin then
+        ClearWaypoint(true)
+        if ns.PointNearest then C_Timer.After(1, ns.PointNearest) end
+    end
+end
+
+if C_Map and C_Map.GetUserWaypoint then
+    ns.On("PLAYER_ENTERING_WORLD", function() pinsFrom = GetTime() + 5 end)
+    ns.On("USER_WAYPOINT_UPDATED", function()
+        if GetTime() >= pinsFrom then pcall(FollowPin) end
+    end)
 end
 
 -- How close counts as there, and how far you have to go for the arrow to come back.
@@ -117,7 +172,7 @@ end
 -- Where the target is from here. Runs a few times a second.
 local function Locate()
     bearing = nil
-    local wp = Waypoint()
+    local wp = Target()
     if not wp then ShowArrow() return end
     noteText:SetText(wp.note or "Waypoint")
     local north, west = ns.YardsTo(wp.map, wp.x, wp.y)
@@ -127,9 +182,19 @@ local function Locate()
     end
     local yards = math.floor(math.sqrt(north * north + west * west) + 0.5)
     local near, away = Radius(wp)
+    if wp.leaving then -- a spot you just marked: you're still on it
+        if yards < away then distanceText:SetText("You're here") return end
+        wp.leaving = nil
+    end
     if yards < (wp.arrived and away or near) then
-        if not wp.told then ns.Notice("You've arrived" .. (wp.note and (": " .. wp.note) or "") .. ".") end
-        if not wp.quest then ClearWaypoint(true) return end
+        if not wp.told and wp ~= detour then
+            ns.Notice("You've arrived" .. (wp.note and (": " .. wp.note) or "") .. ".")
+        end
+        if not wp.quest and wp ~= detour then
+            ClearWaypoint(true)
+            if ns.PointNearest then C_Timer.After(5, ns.PointNearest) end -- back to your quests
+            return
+        end
         -- A quest stays: next, the arrow points to where to turn it in.
         wp.arrived, wp.told = true, true
         distanceText:SetText("You're here")
@@ -172,9 +237,7 @@ function ns.WayCommand(rest)
     ns.SetWaypoint({ map = mapID, x = x / 100, y = y / 100, note = note ~= "" and note or nil })
     ns.Print(("Waypoint set at %.1f, %.1f%s. Follow the arrow at the top of your screen."):format(x, y,
         note ~= "" and (" (" .. note .. ")") or ""), true)
-    if not ns.db.waypointArrow then
-        ns.Print("The waypoint arrow is turned off. Type /sl on waypoint to show it.", true)
-    end
+    if not ns.db.waypointArrow then ns.ArrowPointsTo("it") end
 end
 
 ns.OnOptionChanged("waypointArrow", ShowArrow)
@@ -211,6 +274,18 @@ table.insert(ns.inits, function()
         ns.db.arrowPos = { point, relPoint, px, py }
         ShowArrow() -- the bars don't need to make room for it anymore
     end)
+    arrowFrame:SetScript("OnMouseUp", function(_, mouseButton)
+        if mouseButton == "RightButton" and not detour then ClearWaypoint() end
+    end)
+    arrowFrame:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText("Streamline arrow", 1, 1, 1)
+        if ns.db.clickArrow then GameTooltip:AddLine("Click a quest or put a pin on the map to point it there.") end
+        GameTooltip:AddLine("|cffffd100Right-click|r  clear it")
+        GameTooltip:AddLine("|cffffd100Drag|r  move it")
+        GameTooltip:Show()
+    end)
+    arrowFrame:SetScript("OnLeave", GameTooltip_Hide)
     local pos = ns.db.arrowPos
     if pos then arrowFrame:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
     else arrowFrame:SetPoint("TOP", UIParent, "TOP", 0, -32) end -- just under the performance line

@@ -38,6 +38,8 @@ ns.defaults = {
     goalBar        = true,
     flightTimer    = true,
     waypointArrow  = true,
+    clickArrow     = true,
+    corpseArrow    = true,
     coords         = true,
     perfBar        = true,
     mailCollect    = true,
@@ -57,6 +59,9 @@ ns.defaults = {
     petReminder    = true,
     groupNotes     = true,
     rankWarn       = true,
+    trainWarn      = true,
+    gearWarn       = true,
+    supplyWarn     = true,
     -- Other
     declineDuels   = false,
     screenText     = true,
@@ -98,14 +103,15 @@ ns.options = {
     { section = "Questing", key = "bestReward", label = "Point out the most valuable reward",
       tip = "When a quest makes you choose a reward, says which one sells for the most. You still choose." },
     { section = "Questing", key = "questTiming", label = "Learn how long quests take",
-      tip = "Times each step of your quests to estimate how long the rest will take, for /sl quests, the stats "
-        .. "window and the quest time-left bar. Off, nothing is timed and what it learned is kept." },
+      tip = "Times each step of your quests to estimate how long the rest will take, for the quest list, the "
+        .. "stats window and the quest time-left bar. Off, nothing is timed and what it learned is kept." },
     { section = "Questing", key = "groupFinder", label = "Spot chat about your quests",
       tip = "When someone in a chat channel (General, Looking for Group...) mentions a quest you have, "
         .. "shows their message with a link to whisper them, so you can team up." },
     { section = "Questing", key = "questGuide", label = "Say where to go for quests", idle = NoQuestPlaces,
       tip = "When you accept a quest, chat says where to go: the zone, coordinates, distance and direction. When it's "
-        .. "done, where to turn it in. Click the link to point the arrow there. /sl where lists every quest." },
+        .. "done, where to turn it in. Click the link to point the arrow there. Where to go, on the Tools "
+        .. "page, lists every quest." },
     { section = "Questing", key = "questArrow", label = "Point the arrow at quests for you", needs = "waypointArrow",
       idle = NoQuestPlaces,
       tip = "The arrow at the top of the screen points to each quest you accept, then to where you turn it in, then "
@@ -121,16 +127,16 @@ ns.options = {
     { section = "Inventory", key = "restock", label = "Restock items at vendors",
       idle = function()
           if ns.RestockEmpty and ns.RestockEmpty() then
-              return "Your restock list is empty. Add something with /sl restock add [item] 20."
+              return "Your restock list is empty. Add something on the Tools page."
           end
       end,
       tip = "Tops up items on your restock list (food, water, ammo, reagents) when a vendor sells them. "
-        .. "Set it up with /sl restock add [item] 20. The list is per character." },
+        .. "Set it up on the Tools page. The list is per character." },
     { section = "Inventory", key = "fastLoot", label = "Faster auto-loot",
       tip = "Grabs all loot instantly when auto-loot is on, instead of waiting for the loot window." },
     { section = "Inventory", key = "trackAlts", label = "Remember your characters' gold and items",
-      tip = "Records each character's bags, bank and gold as you play them, for /sl alts, the item tooltips "
-        .. "and the profession shopping list. Off, nothing new is recorded and what's saved stays." },
+      tip = "Records each character's bags, bank and gold as you play them, for My characters on the Tools "
+        .. "page, the item tooltips and the profession shopping list. Off, nothing new is recorded and what's saved stays." },
     { section = "Inventory", key = "auctionPrices", label = "Remember auction prices",
       tip = "Records the lowest price of items you see at the auction house, and uses it in loot advice. "
         .. "Off, nothing new is recorded and what's saved stays." },
@@ -145,29 +151,29 @@ ns.options = {
         .. "could drop. Never gear, quest items or supplies, and it never deletes anything." },
 
     { section = "Stats", key = "trackStats", label = "Track your play for the stats window",
-      tip = "Counts experience, gold, quests, kills, deaths and what Streamline did for you, shown in /sl stats. "
-        .. "Session goals use it for their time estimate. Off, the window keeps what it has but stops adding to it." },
+      tip = "Counts experience, gold, quests, kills, deaths and what Streamline did for you, for the stats "
+        .. "window. Session goals use it for their time estimate. Off, the window keeps what it has but stops adding to it." },
     { section = "Stats", key = "combatStats", label = "Count attacks, fights and damage", needs = "trackStats",
       tip = "Counts the attacks you use, your fights, and your damage from the game's damage meter, "
-        .. "shown in /sl stats and /sl attacks." },
+        .. "shown in the stats window and under Attacks on the Tools page." },
 
     { section = "On your screen", key = "questCard", label = "Quest card for new and finished quests", idle = NoQuestPlaces,
       tip = "Shows a card for 20 seconds with what to do, where to go, the quest's own written directions and who "
-        .. "gave it to you. It stays while your mouse is on it. Drag it to move it. /sl where and part of a "
-        .. "quest's name brings it back." },
+        .. "gave it to you. It stays while your mouse is on it. Drag it to move it. Clicking a quest's "
+        .. "name in chat brings it back." },
     { section = "On your screen", key = "questItemButton", label = "Button for usable quest items",
       tip = "Shows a button for quest items you can use. Bind a key in Key Bindings > AddOns > Streamline. "
-        .. "Type /sl move to move it. It can't change during combat, so it updates after the fight." },
+        .. "Move quest button, on the Tools page, lets you drag it. It can't change during combat, so it updates after the fight." },
     { section = "On your screen", key = "questTimer", label = "Quest time-left bar", needs = "questTiming",
       tip = "Shows your progress on a quest and about how long the rest will take. The bar appears when you make "
         .. "progress. Drag it to move it." },
     { section = "On your screen", key = "goalBar", label = "Session goal bar",
       idle = function()
           if not (StreamlineCharDB and StreamlineCharDB.goal) then
-              return "You haven't set a goal. Set one with /sl goal 30 or /sl goal gold 100."
+              return "You haven't set a goal. Set one on the Tools page."
           end
       end,
-      tip = "Shows the progress bar for a goal you set with /sl goal 30 or /sl goal gold 100. "
+      tip = "Shows the progress bar for a level or gold goal you set on the Tools page. "
         .. "Off, the bar is hidden but your goal is kept." },
     { section = "On your screen", key = "flightTimer", label = "Flight timer bar",
       tip = "Learns how long each flight route takes, then shows a countdown bar the next time you fly it. "
@@ -175,14 +181,25 @@ ns.options = {
     { section = "On your screen", key = "waypointArrow", label = "Waypoint arrow at the top of the screen",
       idle = function()
           if not (StreamlineCharDB and StreamlineCharDB.waypoint) then
-              return "You haven't set a waypoint. Set one with /sl way 45.2 67.8, or /sl where for a quest."
+              return "The arrow has nowhere to point yet. Click a quest, or put a pin on the map."
           end
       end,
-      tip = "Shows which way to go to your quest, or to a spot you set with /sl way 45.2 67.8, and how far it is. "
+      tip = "Shows which way to go to your quest, or to a spot you marked or put a pin on, and how far it is. "
         .. "It turns as you turn: green and pointing up means straight ahead, red means behind you. Drag it to "
-        .. "move it. Off, the arrow is hidden but your waypoint is kept." },
+        .. "move it, or right-click it to clear it. Off, the arrow is hidden but your waypoint is kept." },
+    { section = "On your screen", key = "clickArrow", label = "Click a quest to point the arrow at it",
+      needs = "waypointArrow",
+      tip = "Click a quest in the list on your screen, in the quest log or on the map, and the arrow points to it. "
+        .. "Putting a pin on the map works too. The round icon next to a quest moves the arrow without opening the map." },
+    { section = "On your screen", key = "corpseArrow", label = "Point the arrow at your body when you die",
+      needs = "waypointArrow",
+      idle = function()
+          if ns.CanFindBody and not ns.CanFindBody() then return "This game version doesn't say where your body is." end
+      end,
+      tip = "After you release your spirit, the arrow shows the way back to your body. Once you're alive again, "
+        .. "it goes back to your quest or waypoint." },
     { section = "On your screen", key = "coords", label = "Coordinates under the minimap",
-      tip = "Shows your map coordinates under the minimap. Use them with /sl way to set a waypoint arrow." },
+      tip = "Shows your map coordinates under the minimap." },
     { section = "On your screen", key = "perfBar", label = "Performance line on screen",
       tip = "Shows your frame rate and the CPU time and memory your addons use. Hover it for more, including "
         .. "your graphics card. Drag it to move it." },
@@ -194,25 +211,25 @@ ns.options = {
         .. "Hidden if the game already has its own Open All button." },
     -- keep: so it's still there to click when everything is off.
     { section = "On your screen", key = "minimapButton", label = "Minimap button", keep = true,
-      tip = "A gear button on the edge of the minimap. Click it for these options, right-click it for the "
-        .. "stats window, and drag it to move it around the minimap. Off, open the options with /sl." },
+      tip = "A gear button on the edge of the minimap. Click it for this window, right-click it for the "
+        .. "stats window, and drag it to move it around the minimap. Off, open this window by typing /sl, or under "
+        .. "AddOns in the game's options." },
 
     { section = "Tooltips", key = "questTooltip", label = "Show where to go in the quest log", idle = NoQuestPlaces,
       tip = "Point at a quest in your quest log to see where to go, how far it is and who gave it to you." },
     { section = "Tooltips", key = "altTooltip", label = "Show alts' item counts in tooltips",
       tip = "Item tooltips show how many of that item each of your characters has in their bags and bank. "
-        .. "Log in to each character once (and open their bank) to record them. /sl alts lists their gold." },
+        .. "Log in to each character once (and open their bank) to record them." },
     { section = "Tooltips", key = "priceTooltip", label = "Show auction prices in tooltips",
       tip = "Item tooltips show the lowest price you last saw at the auction house, and when you saw it." },
     { section = "Tooltips", key = "playerNotes", label = "Show player notes in tooltips",
       tip = "Shows your notes about players when you point at them. "
-        .. "Write one with /sl note Name your note, or /sl note target your note. "
-        .. "For someone from another realm, use Name-Realm." },
+        .. "To write one, target the player and use the note buttons on the Tools page." },
 
     { section = "Alerts", key = "questDoneAlert", label = "Quest ready to turn in",
       tip = "Tells you the moment you finish a quest's objectives." },
     { section = "Alerts", key = "bagWarn", label = "Bags nearly full",
-      tip = "Warns once when your free bag slots drop to the limit (3 by default, change it with /sl bagwarn <number>)." },
+      tip = "Warns once when your free bag slots drop to the limit (3 by default, change it on the Tools page)." },
     { section = "Alerts", key = "rareAlert", label = "Rare enemy nearby",
       tip = "Alerts you when a rare enemy shows up on a nameplate, your target, your mouseover or your minimap. "
         .. "Each one alerts once per 5 minutes." },
@@ -230,7 +247,26 @@ ns.options = {
           if ns.CanReadRanks and not ns.CanReadRanks() then return "This game version doesn't let addons read spell ranks." end
       end,
       tip = "Warns you when a spell on your action bars is an old rank and the highest rank you know isn't on any "
-        .. "bar. Checks when you log in, learn spells or change your bars. /sl ranks lists them any time." },
+        .. "bar. Checks when you log in, learn spells or change your bars. Old spell ranks, on the Tools "
+        .. "page, lists them any time." },
+    { section = "Alerts", key = "trainWarn", label = "New spells at your trainer",
+      idle = function()
+          if ns.CanReadTrainers and not ns.CanReadTrainers() then return "This game version doesn't let addons read trainers." end
+          if ns.KnowsTrainers and not ns.KnowsTrainers() then
+              return "Visit your class trainer once, so Streamline can remember what they teach."
+          end
+      end,
+      tip = "Remembers what your trainers teach when you visit them. When you level up, says what you can learn and "
+        .. "what it costs, with a link that points the arrow to the trainer. New spells, on the Tools page, "
+        .. "shows it any time." },
+    { section = "Alerts", key = "gearWarn", label = "Gear close to breaking",
+      tip = "Warns once when your most worn item is down to 25%, and again if something breaks. If it isn't "
+        .. "repaired, leaving an inn or city reminds you. Gear and supplies, on the Tools page, shows "
+        .. "it any time." },
+    { section = "Alerts", key = "supplyWarn", label = "Low on food, water or ammo",
+      tip = "Warns once when you have fewer than 5 food or water, or fewer than 200 ammo, and again when you leave an "
+        .. "inn or city. Only for things you've carried enough of before. Gear and supplies, on the Tools "
+        .. "page, shows them any time." },
 
     { section = "Other", key = "declineDuels", label = "Decline duel requests",
       tip = "Turns down duel requests for you." },
@@ -267,14 +303,68 @@ end
 ---------------------------------------------------------------------------
 -- Helpers
 ---------------------------------------------------------------------------
+-- Text goes to chat, or to the Streamline window while one of its buttons is running something.
+local caught
+function ns.Line(text)
+    if caught then
+        caught[#caught + 1] = tostring(text)
+    else
+        DEFAULT_CHAT_FRAME:AddMessage(tostring(text))
+    end
+end
+
 function ns.Print(msg, important)
+    if caught then
+        ns.Line((tostring(msg):gsub("^%l", string.upper)))
+        return
+    end
     if ns.db and ns.db.quiet and not important then return end
-    DEFAULT_CHAT_FRAME:AddMessage("|cff33ccffStreamline:|r " .. tostring(msg))
+    ns.Line("|cff33ccffStreamline:|r " .. tostring(msg))
+end
+
+-- Run something and return the lines it would have put in chat, then what it returned.
+function ns.Catch(fn, ...)
+    local lines, before = {}, caught
+    caught = lines
+    local ok, result = pcall(fn, ...)
+    caught = before
+    if not ok then
+        lines[#lines + 1] = "Something went wrong: " .. tostring(result)
+        result = nil
+    end
+    return lines, result
+end
+
+-- True while a button in the Streamline window is running something, so lists can add buttons of their own.
+function ns.InWindow() return caught ~= nil end
+
+-- Clickable text: |Haddon:Streamline:<kind>:<what>|h[text]|h, in chat and in the Streamline window.
+local linkKinds = {}
+function ns.OnLink(kind, fn) linkKinds[kind] = fn end
+
+function ns.Link(kind, what, text, color)
+    return ("|cff%s|Haddon:Streamline:%s:%s|h[%s]|h|r"):format(color or "33ff33", kind, what, text)
+end
+
+-- Returns whether the link was one of Streamline's, then whether the list it was in has changed.
+function ns.FollowLink(link)
+    local kind, what = tostring(link):match("^addon:Streamline:(%a+):(.*)$")
+    local fn = kind and linkKinds[kind]
+    if not fn then return false end
+    return true, fn(what)
+end
+
+if EventRegistry and EventRegistry.RegisterCallback then
+    EventRegistry:RegisterCallback("SetItemRef", function(_, link) ns.FollowLink(link) end, linkKinds)
+end
+
+function ns.ScreenText(msg)
+    if ns.db.screenText and UIErrorsFrame then UIErrorsFrame:AddMessage(msg, 0.3, 1, 0.3) end
 end
 
 function ns.Notice(msg)
     ns.Print(msg, true)
-    if ns.db.screenText and UIErrorsFrame then UIErrorsFrame:AddMessage(msg, 0.3, 1, 0.3) end
+    ns.ScreenText(msg)
 end
 
 -- Play the first of these game sounds that exists, unless "Alert sounds" is off.
@@ -578,7 +668,7 @@ local function ChangeOption(word, turnOn)
         if matches and #matches > 1 then
             ns.Print("More than one option matches. Use its number:", true)
             for _, m in ipairs(matches) do
-                DEFAULT_CHAT_FRAME:AddMessage(("   %d. %s"):format(m.index, m.label))
+                ns.Line(("   %d. %s"):format(m.index, m.label))
             end
         else
             ns.Print("No option matches that. Type /sl status to see every option with its number.", true)
@@ -595,7 +685,7 @@ end
 local function Help()
     ns.Print("commands:", true)
     local lines = {
-        "/sl  - open the options window (or click the gear button on the minimap)",
+        "/sl  - open the Streamline window, which has a button for everything below (or click the gear on the minimap)",
         "/sl stats  - show or hide the stats window",
         "/sl stats session  - start a fresh stats session (all-time stats are kept)",
         "/sl stats reset  - erase this character's all-time stats",
@@ -614,6 +704,8 @@ local function Help()
         "/sl note Name text  /  /sl unnote Name  /  /sl notes  - player notes ('target' works as a name; add -Realm for other realms)",
         "/sl shopping  - with a profession open: skill-up recipes and the materials you need",
         "/sl ranks  - spells on your action bars that you know a higher rank of",
+        "/sl train  - what you can learn from the trainers you've visited, and what it costs",
+        "/sl check  - how worn your gear is, and how much food, water and ammo you have",
         "/sl sort  - sort your bags",
         "/sl sell  - sell gray junk (vendor must be open)",
         "/sl bagwarn <number>  - warn at this many free bag slots",
@@ -624,27 +716,27 @@ local function Help()
         "/sl reset  - put every option back to its default",
         "Hold Shift while talking to an NPC or opening a vendor to pause Streamline.",
     }
-    for _, line in ipairs(lines) do DEFAULT_CHAT_FRAME:AddMessage("   " .. line) end
+    for _, line in ipairs(lines) do ns.Line("   " .. line) end
 end
 
 local function Status()
     ns.Print("options. Switch one with /sl toggle and its number, for example /sl toggle 3:", true)
     if ns.AllOff() then
-        DEFAULT_CHAT_FRAME:AddMessage("   |cffff5555Everything is turned off.|r Type /sl on to turn your choices back on.")
+        ns.Line("   |cffff5555Everything is turned off.|r Type /sl on to turn your choices back on.")
     end
     local section
     for _, opt in ipairs(ns.options) do
         if opt.section ~= section then
             section = opt.section
-            DEFAULT_CHAT_FRAME:AddMessage("   |cffffd100" .. section .. "|r")
+            ns.Line("   |cffffd100" .. section .. "|r")
         end
         local on = ns.db[opt.key]
         local needs = on and ns.OptionNeeds(opt)
-        DEFAULT_CHAT_FRAME:AddMessage(("   %d. %s%s|r  %s%s"):format(
+        ns.Line(("   %d. %s%s|r  %s%s"):format(
             opt.index, on and "|cff33ff33" or "|cffff5555", on and "ON " or "OFF", opt.label,
             needs and ("  |cff999999" .. needs .. "|r") or ""))
     end
-    DEFAULT_CHAT_FRAME:AddMessage(("   Bag warning at %d free slots. You have %d free now."):format(
+    ns.Line(("   Bag warning at %d free slots. You have %d free now."):format(
         ns.db.bagWarnAt, ns.FreeSlots and ns.FreeSlots() or 0))
 end
 
@@ -690,6 +782,10 @@ SlashCmdList.STREAMLINE = function(msg)
         ns.Print("Death recap was removed in 1.3.1: WoW: Forever doesn't let addons read the combat log.", true)
     elseif cmd == "ranks" or cmd == "rank" then
         ns.RanksCommand()
+    elseif cmd == "train" or cmd == "trainer" then
+        ns.TrainCommand()
+    elseif cmd == "check" or cmd == "supplies" then
+        ns.CheckCommand()
     elseif cmd == "sort" then
         ns.SortBags()
     elseif cmd == "sell" then

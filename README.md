@@ -8,9 +8,10 @@ anyway. It never moves your character, fights, or plays the game for you.
 **Hold Shift** while talking to an NPC or opening a vendor to pause Streamline for that moment, for
 example to read a quest's story text.
 
-**Every feature can be turned on or off in the game.** Type `/sl` or click the gear button on the edge of
-the minimap to open the options, or see
-[Turning features on and off](#turning-features-on-and-off).
+**Everything works by clicking.** Click the gear button on the edge of the minimap to open the Streamline
+window. Its **Tools** page has a button for everything you can ask Streamline to do, and shows the answer
+right there. Its **Switches** page turns each feature on or off. Chat commands do the same things if you
+prefer typing. See [The Streamline window](#the-streamline-window).
 
 ## What it does
 
@@ -27,11 +28,12 @@ the minimap to open the options, or see
 | Group quest finder | Yes | When someone in a chat channel mentions a quest you have, shows their message with a **[Whisper]** link so you can team up. |
 | Where to go | Yes | When you accept a quest, chat says where to go: zone, coordinates, distance and direction, with a **[Point the arrow]** link. When its objectives are done, it says where to turn it in. `/sl where` lists every quest, nearest first. Switch: **Say where to go for quests**. |
 | Quest arrow | Yes | The arrow at the top of the screen points to each quest you accept, then to where you turn it in, then to the nearest quest you have left. It never replaces a waypoint or quest you picked yourself. Switch: **Point the arrow at quests for you**. |
-| Quest card | Yes | A small card for 20 seconds with what to do, where to go, the quest's own written directions ("head south past the bridge", English game only) and who gave it to you. Drag it to move it. `/sl where` and part of a quest's name brings it back. Switch: **Quest card for new and finished quests**. |
+| Click a quest | Yes | Click a quest in the list on your screen, in the quest log or on the map, and the arrow points to it. The round icon next to a quest moves the arrow without opening the map. Putting a pin on the map works too. Switch: **Click a quest to point the arrow at it**. |
+| Quest card | Yes | A small card for 20 seconds with what to do, where to go, the quest's own written directions ("head south past the bridge", English game only) and who gave it to you. Drag it to move it. Clicking a quest's name in chat brings it back. Switch: **Quest card for new and finished quests**. |
 | Quest log details | Yes | Point at a quest in your quest log to see the same. Switch: **Show where to go in the quest log**. |
-| Quest list | Command | `/sl quests` lists your quests by zone, best experience first, with level colors, rewards and which are ready to turn in. |
+| Quest list | Button or command | `/sl quests` lists your quests by zone, best experience first, with level colors, rewards and which are ready to turn in. |
 | Quest time left | Yes | Times how long each step of a quest takes you, then shows a bar with about how long the rest will take. `/sl quests` shows it for every quest with an estimate. It needs a few steps of progress first, and does not include travel. Drag the bar to move it. Two switches: **Learn how long quests take** (the timing) and **Quest time-left bar**. |
-| Session goals | Command | `/sl goal 30` (level) or `/sl goal gold 100` shows a progress bar with an estimated time at your current pace. `/sl goal clear` removes it. Drag the bar to move it. Hide it with **Session goal bar**; the goal is kept. |
+| Session goals | Button or command | `/sl goal 30` (level) or `/sl goal gold 100` shows a progress bar with an estimated time at your current pace. `/sl goal clear` removes it. Drag the bar to move it. Hide it with **Session goal bar**; the goal is kept. |
 
 ### Inventory
 | Feature | On by default | What happens |
@@ -41,8 +43,8 @@ the minimap to open the options, or see
 | Guild repairs | Yes | Uses guild funds first when your guild allows it, then your own gold if part of the bill is still there after a second and a half. |
 | Faster auto-loot | Yes | Grabs loot instantly when auto-loot is on. |
 | Full-bag warning | Yes | Warns once when you're down to 3 free slots (adjustable). |
-| Bag sort | Command | `/sl sort` uses the game's own bag sort. |
-| Auto-restock | Yes, once you add items | Tops up items on your restock list whenever a vendor sells them, for example `/sl restock add [Refreshing Spring Water] 20`. Shift-click an item to put its link in chat. The list is per character; it buys only what you can afford, and reports and counts only what reaches your bags. |
+| Bag sort | Button or command | `/sl sort` uses the game's own bag sort. |
+| Auto-restock | Yes, once you add items | Tops up items on your restock list whenever a vendor sells them, for example 20 water. On the **Tools** page, drag an item onto the square, pick how many and add it. The list is per character; it buys only what you can afford, and reports and counts only what reaches your bags. |
 | Alt tracker | Yes | Item tooltips show how many each of your characters has in bags and bank. `/sl alts` lists every character's gold and level. Log in to each character once, and open their bank once, to record them. Two switches: **Remember your characters' gold and items** (recording) and **Show alts' item counts in tooltips**. |
 | Mail helper | Yes | A **Collect all** button at the mailbox takes every attached gold and item. Cash-on-delivery mail is skipped. Something that won't come out is tried three times, then left in the mailbox. Letters with no text disappear once emptied, as with the game's own mail. Hidden if your game already has an Open All button. |
 | Auction prices | Yes | Remembers the lowest price of items you see while browsing the auction house, and shows it in item tooltips and in loot advice. Two switches: **Remember auction prices** (recording) and **Show auction prices in tooltips**. |
@@ -73,6 +75,8 @@ stats suit your class or spec, so check the tooltip before swapping.
 | Rare alert | Yes | Big on-screen message and a sound when a rare or rare-elite enemy shows up on a nameplate, as your target or under your mouse, or when a rare or treasure appears on your minimap. Each alerts once per 5 minutes. Turn on enemy nameplates (default key **V**) to catch more. Two switches: **Rare enemy nearby** and **Treasure on your minimap**. |
 | Buff and pet reminder | Yes | Out of combat, a line near the top of the screen lists long-lasting self-buffs your class knows but doesn't have up (Demon Skin, Arcane Intellect, Power Word: Fortitude...), and reminds warlocks and hunters to summon their pet. Two switches: **Missing buffs** and **Missing pet**. |
 | Old spell rank warning | Yes | Tells you when a spell on your action bars is an old rank and the highest rank you know isn't on any bar, with the bar and button to replace. It checks when you log in, learn spells or change your bars, and mentions each one once per session. Keeping a low rank on purpose is fine as long as the highest is on a bar too. Bars you've hidden aren't checked for old ranks, and spells inside macros are left alone. `/sl ranks` lists them any time. It never changes your bars. |
+| Trainer reminder | Yes | Remembers what your class, riding and weapon trainers teach when you visit them. When you level up, says what you can learn, from whom and what it costs, with a link that points the arrow there. It never trains anything for you. Switch: **New spells at your trainer**. |
+| Gear and supplies check | Yes | Warns when your most worn item is down to 25% or something breaks, and when you have fewer than 5 food or water or fewer than 200 ammo. It says each thing once until you fix it, and reminds you when you leave an inn or city. Food, water and ammo only count once you've carried enough of them before. Two switches: **Gear close to breaking** and **Low on food, water or ammo**. |
 
 A death recap was added in 1.3.0 and removed in 1.3.1, because it read the combat log, which WoW: Forever
 blocks for addons.
@@ -81,16 +85,17 @@ blocks for addons.
 | Feature | On by default | What happens |
 |---|---|---|
 | Coordinates | Yes | Your map coordinates under the minimap. |
-| Waypoint arrow | Yes, once you have a quest or set one | A large arrow at the top of the screen shows which way to go and how many yards are left. It turns as you turn: green and pointing up is straight ahead, yellow is to your side, red is behind you. It points to your quests, or to coordinates on your current map with `/sl way 45.2 67.8 Inn`, which clear themselves when you arrive. `/sl way clear` clears it. Drag the arrow to move it. Hidden inside dungeons, where the game hides map positions. Hide it with **Waypoint arrow at the top of the screen**; the waypoint is kept. |
+| Waypoint arrow | Yes, once you have a quest or set one | A large arrow at the top of the screen shows which way to go and how many yards are left. It turns as you turn: green and pointing up is straight ahead, yellow is to your side, red is behind you. It points to your quests, a pin you put on the map, a spot you marked with **Mark this spot**, or coordinates with `/sl way 45.2 67.8 Inn`. Places other than quests clear themselves when you arrive. Drag the arrow to move it, and right-click it to clear it. Hidden inside dungeons, where the game hides map positions. Hide it with **Waypoint arrow at the top of the screen**; the waypoint is kept. |
 | Flight timer | Yes | Learns how long each flight route takes, then shows a countdown bar the next time you fly that route. |
+| Arrow to your body | Yes | When you die and release your spirit, the arrow points to your body, then goes back to your quest or waypoint once you're alive. Switch: **Point the arrow at your body when you die**. |
 
 ### Social
 | Feature | On by default | What happens |
 |---|---|---|
-| Player notes | Yes | `/sl note Name great tank` (or `/sl note target ...`) saves a note that shows in that player's tooltip and in chat when they join your group. `/sl notes` lists them; `/sl unnote Name` removes one. Notes are kept per realm: for someone from another realm, type `Name-Realm` with no spaces in the realm. Notes from before 1.9.2 didn't save the realm, so they're kept and shown as older notes. Two switches: **Show player notes in tooltips** and **Someone you've noted joins your group**. |
+| Player notes | Yes | Target a player and use the note buttons on the **Tools** page, or type `/sl note Name great tank`. The note shows in that player's tooltip and in chat when they join your group. `/sl notes` lists them; `/sl unnote Name` removes one. Notes are kept per realm: for someone from another realm, type `Name-Realm` with no spaces in the realm. Notes from before 1.9.2 didn't save the realm, so they're kept and shown as older notes. Two switches: **Show player notes in tooltips** and **Someone you've noted joins your group**. |
 
 ### Stats
-Type `/sl stats` (or click **Open stats window** in the options) for a window showing **this session**
+Click **Stats window** on the **Tools** page (or type `/sl stats`) for a window showing **this session**
 and **all time** for the character you're on:
 
 - **Your play:** time played, experience gained, experience per hour, time to next level, levels gained,
@@ -127,15 +132,29 @@ All-time stats count from when you installed this version, so they start at zero
 | Big messages on screen | Yes | Shows alerts in large text on screen. Off, they show only in chat. |
 | Alert sounds | Yes | Plays a sound with quest, rare, treasure, quest chat and goal alerts. |
 | Fewer chat messages | No | Hides routine messages; warnings still show. |
-| Minimap button | Yes | A gear button on the edge of the minimap. Click it to open the options (click again to close them), right-click it to show or hide the stats window, and drag it to move it around the minimap. Hide it with `/sl off minimap`. |
+| Minimap button | Yes | A gear button on the edge of the minimap. Click it to open the Streamline window (click again to close it), right-click it to show or hide the stats window, and drag it to move it around the minimap. Hide it with the **Minimap button** switch. |
+
+## The Streamline window
+
+Click the gear button on the minimap, or type `/sl`. It works during a fight too. The same window is under
+**Esc > Options**, on the **AddOns** tab, and Streamline is in the game's own addon menu on the minimap.
+
+The **Tools** page has a button for everything, and the box at the bottom shows the answer:
+
+- **Show me:** where to go for each quest, your quest list, new spells at your trainer, gear and supplies, old
+  spell ranks, attacks, performance, your characters, profession help, player notes, your restock list and the
+  stats window. Words in [brackets] can be clicked, such as a quest's name, **Point the arrow** or **Remove**.
+- **Arrow:** point it at the nearest quest or your trainer, mark the spot you're standing on, or clear it.
+- **Do it now:** sort your bags, sell gray junk, move the quest item button, start a new stats session or erase
+  your stats (that one takes two clicks).
+- **Goal**, **Restock at vendors**, **Note about your target** and the bag warning: pick with **-** and **+**,
+  drag an item onto the square, or click a ready-made note.
 
 ## Turning features on and off
 
 Every feature has its own switch, and changes take effect right away, with no reload.
 
-- **In the options window:** type `/sl` or click the gear button on the minimap. It works during a fight
-  too. The same page is under **Esc > Options**, on the **AddOns** tab, and Streamline is in the game's own
-  addon menu on the minimap. Click a feature to turn it on or off, and hover it to see what it does. What
+- **On the Switches page:** click a feature to turn it on or off, and hover it to see what it does. What
   Streamline does for you is on the left; what it shows you (bars, buttons, tooltips and alerts) is on the right.
   A gray name means it does nothing until another feature is on; hover it to see which. If the list is
   longer than the window, scroll it.
@@ -148,8 +167,8 @@ Every feature has its own switch, and changes take effect right away, with no re
   `/sl off 3` or `/sl on 3` turns it off or on. A word from the option's name works too, such as `/sl off coordinates`.
 
 Turning a feature off doesn't erase anything it saved. Stats, alt data, auction prices, notes, flight
-times, your goal and your waypoint are all kept for when you turn it back on. Commands such as
-`/sl quests`, `/sl sort` and `/sl shopping` only do something when you type them, so they have no switch.
+times, your goal and your waypoint are all kept for when you turn it back on. The buttons on the Tools page only do
+something when you click them, so they have no switch.
 
 ## Sharing screenshots and files
 
@@ -164,9 +183,11 @@ relevant error text and remove account names and personal file paths first.
 
 ## Commands
 
+You never need these: the Streamline window has a button for each. They're here if you prefer typing.
+
 | Command | What it does |
 |---|---|
-| `/sl` | Open the options window (or click the gear button on the minimap) |
+| `/sl` | Open the Streamline window (or click the gear button on the minimap) |
 | `/sl stats` | Show or hide the stats window |
 | `/sl stats session` | Start a fresh stats session (all-time stats are kept) |
 | `/sl stats reset` | Erase this character's all-time stats (asks you to confirm) |
@@ -186,6 +207,8 @@ relevant error text and remove account names and personal file paths first.
 | `/sl note Name text` / `/sl unnote Name` / `/sl notes` | Write, remove or list player notes (`target` works as a name; use `Name-Realm` for other realms) |
 | `/sl shopping` | With a profession open: skill-up recipes and the materials you need |
 | `/sl ranks` | Spells on your action bars that you know a higher rank of |
+| `/sl train` | What you can learn from the trainers you've visited, and what it costs |
+| `/sl check` | How worn your gear is, and how much food, water and ammo you have |
 | `/sl sort` | Sort your bags |
 | `/sl sell` | Sell gray junk now (a vendor must be open) |
 | `/sl bagwarn 5` | Warn when you have 5 or fewer free bag slots |

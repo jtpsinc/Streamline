@@ -220,9 +220,18 @@ function ns.AltsCommand(rest)
     for _, e in ipairs(list) do
         local className = e.c.class and LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[e.c.class]
             or e.c.class or "?"
-        DEFAULT_CHAT_FRAME:AddMessage(("   %s, level %s %s: %s  (updated %s)"):format(
+        ns.Line(("   %s, level %s %s: %s  (updated %s)%s"):format(
             Colored(e.name, e.c.class), e.c.level or "?", className, ns.Money(e.c.gold or 0),
-            e.name == me and "now" or Ago(e.c.updated)))
+            e.name == me and "now" or Ago(e.c.updated),
+            ns.InWindow() and e.name ~= me and ("  " .. ns.Link("forget", e.name, "Remove", "ff5555")) or ""))
     end
-    DEFAULT_CHAT_FRAME:AddMessage("   Total gold: " .. ns.Money(total))
+    ns.Line("   Total gold: " .. ns.Money(total))
 end
+
+ns.OnLink("forget", function(name)
+    ns.Print(("Stop tracking %s? %s"):format(name, ns.Link("forgetyes", name, "Yes, remove", "ff5555")), true)
+end)
+ns.OnLink("forgetyes", function(name)
+    ns.AltsCommand("forget " .. name)
+    return true
+end)
