@@ -89,7 +89,7 @@ end
 local function ReadSoon()
     if readPending or not visiting then return end
     readPending = true
-    C_Timer.After(0.3, function() xpcall(ReadTrainer, geterrorhandler()) end)
+    C_Timer.After(0.3, function() xpcall(ReadTrainer, ns.Problem) end)
 end
 
 ---------------------------------------------------------------------------

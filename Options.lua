@@ -215,6 +215,7 @@ local function BuildTab(key, label, x, build)
     local ok, err = pcall(build, page)
     if not ok then
         ns.db.optionsError = tostring(err)
+        ns.Noted(err)
         ns.Print(("Part of the %s page couldn't be shown: %s"):format(label, tostring(err)), true)
         ns.Print("Everything on it also works from chat. Type /sl help to see how.", true)
     end
@@ -239,19 +240,20 @@ local function ShowIn(host)
     ns.RefreshOptions()
 end
 
-local function BuildWindow()
-    local ok, f = pcall(CreateFrame, "Frame", "StreamlineOptionsFrame", UIParent, "BasicFrameTemplateWithInset")
+-- A window with a title and a close button that you can drag, and that Esc closes. posKey: where its
+-- position is saved. Returns the window and the space inside it.
+function ns.MakeWindow(name, titleText, width, height, posKey)
+    local ok, f = pcall(CreateFrame, "Frame", name, UIParent, "BasicFrameTemplateWithInset")
     if not ok then
-        f = CreateFrame("Frame", "StreamlineOptionsFrame", UIParent)
+        f = CreateFrame("Frame", name, UIParent)
         local bg = f:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
         bg:SetColorTexture(0, 0, 0, 0.9)
         f.CloseButton = CreateFrame("Button", nil, f, "UIPanelCloseButton")
         f.CloseButton:SetPoint("TOPRIGHT", 2, 2)
     end
-    window = f
     f:Hide()
-    f:SetSize(PAGE_WIDTH + 52, math.min(660, UIParent:GetHeight() - 60))
+    f:SetSize(width, height)
     f:SetFrameStrata("HIGH")
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
@@ -262,20 +264,27 @@ local function BuildWindow()
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
         local point, _, relPoint, x, y = self:GetPoint()
-        ns.db.optionsPos = { point, relPoint, x, y }
+        ns.db[posKey] = { point, relPoint, x, y }
     end)
-    local pos = ns.db.optionsPos
+    local pos = ns.db[posKey]
     if pos then f:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else f:SetPoint("CENTER") end
-    tinsert(UISpecialFrames, "StreamlineOptionsFrame") -- Esc closes it
+    tinsert(UISpecialFrames, name) -- Esc closes it
     if f.CloseButton then f.CloseButton:SetScript("OnClick", function() f:Hide() end) end
 
     local title = f.TitleText or f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     if not f.TitleText then title:SetPoint("TOP", 0, -5) end
-    title:SetText("Streamline " .. ns.Version())
+    title:SetText(titleText)
 
     local body = CreateFrame("Frame", nil, f)
     body:SetPoint("TOPLEFT", 8, -26)
     body:SetPoint("BOTTOMRIGHT", -10, 8)
+    return f, body
+end
+
+local function BuildWindow()
+    local f, body = ns.MakeWindow("StreamlineOptionsFrame", "Streamline " .. ns.Version(), PAGE_WIDTH + 52,
+        math.min(660, UIParent:GetHeight() - 60), "optionsPos")
+    window = f
     f:SetScript("OnShow", function() ShowIn(body) end)
 end
 

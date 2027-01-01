@@ -375,8 +375,12 @@ function ns.BuildTools(parent)
             .. "haven't spent.", function() ShowList(ns.SpellsAndTalents) end },
         { "Gear and supplies", "How worn your gear is, and how much food, water and ammo you have.",
             function() ShowList(ns.CheckCommand) end },
+        { "Better gear", "Gear in your bags that beats what you're wearing, by item level, now and at later levels.",
+            function() ShowList(ns.GearCommand) end },
         { "Old spell ranks", "Spells on your action bars that you know a higher rank of.",
             function() ShowList(ns.RanksCommand) end },
+        { "New flight masters", "Flight masters you haven't visited yet, closest first, with links that point the arrow.",
+            function() ShowList(ns.FlightsCommand) end },
         { "Hearthstone", "Where your hearthstone takes you, when it's ready, and how much rested experience you have.",
             function() ShowList(ns.HearthCommand) end },
         { "This level", "Time, kills, quests, deaths and gold since this level began.",
@@ -432,6 +436,8 @@ function ns.BuildTools(parent)
             function() Run(ns.StatsCommand, "session") end },
         { "Erase all stats", "Erases this character's all-time stats. This can't be undone, so it takes two clicks.",
             function() Run(ns.StatsCommand, "reset yes") end, confirm = true },
+        { "Report a problem", "Makes a report with Streamline's version, your switches and any errors, without any names, "
+            .. "for you to copy to GitHub. Nothing is sent by itself.", function() ns.OpenReport() end },
     })
 
     y = BuildFind(page, Header(page, y, "Find an item  |cffaaaaaa(drop it on the square, or write part of its name)|r") - 2)

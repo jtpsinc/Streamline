@@ -40,7 +40,7 @@ function ns.SpellsAndTalents()
 end
 
 if Unspent then
-    local function Later(seconds) C_Timer.After(seconds, function() xpcall(Check, geterrorhandler()) end) end
+    local function Later(seconds) C_Timer.After(seconds, function() xpcall(Check, ns.Problem) end) end
     ns.On("PLAYER_ENTERING_WORLD", function(_, loggingIn, reloading)
         if loggingIn or reloading then Later(10) end
     end)

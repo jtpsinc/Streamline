@@ -164,9 +164,37 @@ local function AuctionNote(itemID)
     return price and (", last seen on the auction house for " .. ns.Money(price)) or ""
 end
 
+-- How a piece of gear compares, by item level, with what you're wearing now. nil if it isn't gear, and
+-- nil and true if the game is still loading it.
+--   usable     your class can wear it, though you may still be too low a level
+--   minLevel   the level you need for it
+--   isUpgrade  its item level is higher, by these numbers: level, vs (in words)
+--   slot       where it would go
+--   offHand    you'd have to give up your two-handed weapon for it
+--   alsoOff    what's in your off hand, if this needs both hands
+function ns.CompareGear(link)
+    local name, _, _, _, minLevel, _, _, _, equipLoc = GetItemInfo(link)
+    if not name then return nil, true end
+    if not (equipLoc and SLOTS[equipLoc]) then return nil end
+    local itemID = GetItemInfoInstant and GetItemInfoInstant(link)
+    local usable = IsEquippable(link) and true or false
+    if usable and CanUse and itemID then usable = CanUse(itemID) and true or false end
+    if equipLoc == "INVTYPE_WEAPONOFFHAND" and not CanDualWieldNow() then usable = false end
+    local current, currentLevel = EquippedToCompare(equipLoc)
+    local level = ItemLevel(link)
+    return {
+        name = name, usable = usable, minLevel = minLevel or 0, level = level, isUpgrade = level > currentLevel,
+        vs = current and ("item level %d vs %d on your %s"):format(level, currentLevel, current)
+            or ("item level %d, and that slot is empty"):format(level),
+        slot = SlotsFor(equipLoc)[1],
+        offHand = SLOTS[equipLoc][1] == 17 and OffHandInUse(),
+        alsoOff = equipLoc == "INVTYPE_2HWEAPON" and GetInventoryItemLink("player", 17) or nil,
+    }
+end
+
 -- Decide what to do with one item. Returns verdict, reason.
 function ns.AdviseItem(link, isQuestItem)
-    local name, _, quality, _, minLevel, _, _, _, equipLoc, _, sellPrice, classID, _, bindType = GetItemInfo(link)
+    local name, _, quality, _, _, _, _, _, equipLoc, _, sellPrice, classID, _, bindType = GetItemInfo(link)
     if not name then return nil end -- item data not loaded yet
     local itemID = GetItemInfoInstant and GetItemInfoInstant(link)
     sellPrice = sellPrice or 0
@@ -196,29 +224,19 @@ function ns.AdviseItem(link, isQuestItem)
         return "KEEP", "ammo or ammo bag"
     end
 
-    if equipLoc and SLOTS[equipLoc] then
-        local usable = IsEquippable(link) and true or false
-        if usable and CanUse and itemID then usable = CanUse(itemID) and true or false end
-        if equipLoc == "INVTYPE_WEAPONOFFHAND" and not CanDualWieldNow() then usable = false end
-        local tooLow = minLevel and minLevel > myLevel
-
-        local current, currentLevel = EquippedToCompare(equipLoc)
-        local newLevel = ItemLevel(link)
-        local isUpgrade = newLevel > currentLevel
-
-        if usable and isUpgrade then
-            local vs = current and ("item level %d vs %d on your %s"):format(newLevel, currentLevel, current)
-                or ("item level %d, and that slot is empty"):format(newLevel)
-            if tooLow then
-                return "KEEP", ("upgrade once you reach level %d (%s)"):format(minLevel, vs)
+    local item = ns.CompareGear(link)
+    if item then
+        if item.usable and item.isUpgrade then
+            if item.minLevel > myLevel then
+                return "KEEP", ("upgrade once you reach level %d (%s)"):format(item.minLevel, item.vs)
             end
-            if SLOTS[equipLoc][1] == 17 and OffHandInUse() then
-                return "KEEP", "goes in your off hand, so you'd have to give up your two-handed weapon (" .. vs .. ")"
+            if item.offHand then
+                return "KEEP", "goes in your off hand, so you'd have to give up your two-handed weapon (" .. item.vs .. ")"
             end
-            return "EQUIP", "upgrade by item level: " .. vs .. ". Check the stats suit you"
+            return "EQUIP", "upgrade by item level: " .. item.vs .. ". Check the stats suit you"
         end
 
-        local why = not usable and "you can't use it" or "not an upgrade"
+        local why = not item.usable and "you can't use it" or "not an upgrade"
         if tradeable and bindType == BIND_ON_EQUIP then
             return "AUCTION", why .. ", but it's Bind on Equip, so other players may buy it" .. AuctionNote(itemID)
         end

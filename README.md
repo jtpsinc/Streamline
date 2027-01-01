@@ -82,6 +82,7 @@ stats suit your class or spec, so check the tooltip before swapping.
 | Old spell rank warning | Yes | Tells you when a spell on your action bars is an old rank and the highest rank you know isn't on any bar, with the bar and button to replace. It checks when you log in, learn spells or change your bars, and mentions each one once per session. Keeping a low rank on purpose is fine as long as the highest is on a bar too. Bars you've hidden aren't checked for old ranks, and spells inside macros are left alone. `/sl ranks` lists them any time. It never changes your bars. |
 | Trainer reminder | Yes | Remembers what your class, riding and weapon trainers teach when you visit them. When you level up, says what you can learn, from whom and what it costs, with a link that points the arrow there. It never trains anything for you. Switch: **New spells at your trainer**. |
 | Talent reminder | Yes | Says so when you level up or log in with talent points you haven't spent. It never spends them for you. Switch: **Talent points to spend**. |
+| Gear you've grown into | Yes | When you level up, says if something in your bags that you were too low a level for beats what you're wearing, by item level. It never puts anything on, and you decide whether the stats suit you. **Better gear** on the **Tools** page shows it any time, along with what gets better at later levels. Switch: **Better gear you've grown into**. |
 | Gear and supplies check | Yes | Warns when your most worn item is down to 25% or something breaks (with a link to the closest repairs you know), and when you have fewer than 5 food or water or fewer than 200 ammo. It says each thing once until you fix it, and reminds you when you leave an inn or city. Food, water and ammo only count once you've carried enough of them before. Two switches: **Gear close to breaking** and **Low on food, water or ammo**. |
 
 A death recap was added in 1.3.0 and removed in 1.3.1, because it read the combat log, which WoW: Forever
@@ -94,8 +95,8 @@ blocks for addons.
 | Waypoint arrow | Yes, once you have a quest or set one | A large arrow at the top of the screen shows which way to go and how many yards are left. It turns as you turn: green and pointing up is straight ahead, yellow is to your side, red is behind you. It points to your quests, a pin you put on the map, a spot you marked with **Mark this spot**, or coordinates with `/sl way 45.2 67.8 Inn`. Places other than quests clear themselves when you arrive. Drag the arrow to move it, and right-click it to clear it. Hidden inside dungeons, where the game hides map positions. Hide it with **Waypoint arrow at the top of the screen**; the waypoint is kept. |
 | Flight timer | Yes | Learns how long each flight route takes, then shows a countdown bar the next time you fly that route. |
 | Arrow to your body | Yes | When you die and release your spirit, the arrow points to your body, then goes back to your quest or waypoint once you're alive. Switch: **Point the arrow at your body when you die**. |
-
 | Closest service | Yes | Buttons on the **Tools** page point the arrow to the closest repairs, vendor, mailbox, flight master or inn. Streamline remembers each one when you use it, for all your characters on the same side. Flight masters also come from the game's own map, so those can be found before you've been there. Switch: **Remember repairs, vendors, mailboxes and inns**. |
+| New flight masters | Yes | When you pass within 300 yards of a flight master you haven't visited, says so with a link that points the arrow there. Once for each until you log in again. **New flight masters** on the **Tools** page lists them, closest first. Switch: **New flight master close by**. |
 | Herbs and ore | Yes | Remembers each spot where you pick herbs or mine, and the **Herbs** and **Ore** buttons point the arrow to the closest one you haven't been to in the last 10 minutes. It only knows places you've gathered at yourself. Switch: **Remember where you gather herbs and ore**. |
 | Hearthstone and rest | Yes | **Hearthstone** on the **Tools** page says where yours takes you, when it's ready and how much rested experience you have. If you start logging out away from an inn or city, a reminder says that resting there builds up rested experience. Switch: **Remind you to log out at an inn**. |
 
@@ -145,6 +146,7 @@ All-time stats count from when you installed this version, so they start at zero
 | Big messages on screen | Yes | Shows alerts in large text on screen. Off, they show only in chat. |
 | Alert sounds | Yes | Plays a sound with quest, rare, treasure, quest chat and goal alerts. |
 | Fewer chat messages | No | Hides routine messages; warnings still show. |
+| Problem report | Yes | If something in Streamline goes wrong, says so once with a link. **Report a problem** on the **Tools** page opens the report any time. See [Reporting a problem](#reporting-a-problem). Switch: **Say when Streamline has a problem**. |
 | Minimap button | Yes | A gear button on the edge of the minimap. Click it to open the Streamline window (click again to close it), right-click it to show or hide the stats window, and drag it to move it around the minimap. Hide it with the **Minimap button** switch. |
 
 ## The Streamline window
@@ -155,13 +157,13 @@ Click the gear button on the minimap, or type `/sl`. It works during a fight too
 The **Tools** page has a button for everything, and the box at the bottom shows the answer:
 
 - **Show me:** where to go for each quest, your quest list, dungeon and group quests, new spells at your trainer,
-  gear and supplies, old spell ranks, your hearthstone, this level, attacks, performance, your characters,
+  gear and supplies, better gear in your bags, old spell ranks, new flight masters, your hearthstone, this level, attacks, performance, your characters,
   profession help, player notes, your restock list and the stats window. Words in [brackets] can be clicked, such
   as a quest's name, **Point the arrow** or **Remove**.
 - **Arrow:** point it at the nearest quest, your trainer, or the closest repairs, vendor, mailbox, flight master,
   inn, herbs or ore; mark the spot you're standing on, or clear it.
 - **Do it now:** sort your bags, sell gray junk, move the quest item button, start a new stats session or erase
-  your stats (that one takes two clicks).
+  your stats (that one takes two clicks), or make a report about a problem.
 - **Find an item**, **Goal**, **Restock at vendors**, **Note about your target** and the bag warning: pick with
   **-** and **+**, drag an item onto the square, or click a ready-made note.
 - **Sizes:** make the arrow, the big messages, the bars and the quest card bigger or smaller, from 50% to 200%.
@@ -197,8 +199,8 @@ notes and close any tooltips or lists showing character names, realms or gold. T
 your saved notes.
 
 Keep your WoW `WTF` folder private. Its `SavedVariables` folders can contain character
-names, inventory and notes about other players. When reporting a bug, share only the
-relevant error text and remove account names and personal file paths first.
+names, inventory and notes about other players. To report a problem, use **Report a problem** instead.
+It leaves names out.
 
 ## Commands
 
@@ -224,6 +226,7 @@ You never need these: the Streamline window has a button for each. They're here 
 | `/sl goal 30` / `/sl goal gold 100` / `/sl goal clear` | Set or clear a session goal |
 | `/sl way 45.2 67.8 [note]` / `/sl way clear` | Set or clear the waypoint arrow |
 | `/sl near repair` | Point the arrow to the closest one you know (also `vendor`, `mail`, `flight`, `inn`, `herbs` or `ore`) |
+| `/sl flights` | Flight masters you haven't visited yet, closest first |
 | `/sl hearth` | Where your hearthstone takes you, when it's ready, and your rested experience |
 | `/sl dungeon` | Your dungeon and raid quests, and what each still needs |
 | `/sl group` | Which quests your group shares, who still needs what, and links to share |
@@ -233,6 +236,7 @@ You never need these: the Streamline window has a button for each. They're here 
 | `/sl shopping` | With a profession open: skill-up recipes and the materials you need |
 | `/sl ranks` | Spells on your action bars that you know a higher rank of |
 | `/sl train` | What you can learn from the trainers you've visited and what it costs, and unspent talent points |
+| `/sl gear` | Gear in your bags that beats what you're wearing, now and at later levels |
 | `/sl check` | How worn your gear is, and how much food, water and ammo you have |
 | `/sl sort` | Sort your bags |
 | `/sl sell` | Sell gray junk now (a vendor must be open) |
@@ -244,6 +248,7 @@ You never need these: the Streamline window has a button for each. They're here 
 | `/sl off 3` / `/sl on 3` | Turn option 3 off or on |
 | `/sl off` / `/sl on` | Turn everything off, then back on the way you had it |
 | `/sl reset` | Put every option back to its default |
+| `/sl report` | Make a problem report you can copy to GitHub |
 | `/sl help` | List the commands in chat |
 
 `/streamline` works anywhere `/sl` does.
@@ -262,6 +267,16 @@ You never need these: the Streamline window has a button for each. They're here 
 
 If it shows as "out of date" after a game patch, tick **Load out of date AddOns**, or change the
 `## Interface:` number in `Streamline.toc` to the new version.
+
+## Reporting a problem
+
+Click **Report a problem** on the **Tools** page. A window shows the whole report: the versions of Streamline and
+the game, your language, level and class, how many other addons are on, which switches and sizes you've changed,
+and the last few errors Streamline noticed. Names of characters, realms and guilds are left out.
+
+Click **Select the link**, press **Ctrl+C** and paste it in your web browser. GitHub opens with the report filled in, and
+you add what happened. Nothing is sent until you post it there. That needs a free GitHub account, and everyone
+can read what you post.
 
 ## Troubleshooting
 

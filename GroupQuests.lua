@@ -169,7 +169,7 @@ if canRead then
         if not questID or not ns.db.groupQuests or not InParty() then return end
         if not accepted then
             accepted = {}
-            C_Timer.After(WAIT, function() xpcall(Offer, geterrorhandler()) end)
+            C_Timer.After(WAIT, function() xpcall(Offer, ns.Problem) end)
         end
         table.insert(accepted, questID)
     end)

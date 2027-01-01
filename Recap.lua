@@ -58,7 +58,7 @@ end
 local function TellSoon()
     if pending then return end
     pending = true
-    C_Timer.After(3, function() xpcall(LevelDone, geterrorhandler()) end)
+    C_Timer.After(3, function() xpcall(LevelDone, ns.Problem) end)
 end
 
 -- This loads after Metrics.lua, so the clock and the saved stats are ready.

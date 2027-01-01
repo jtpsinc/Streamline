@@ -110,7 +110,7 @@ function ns.DungeonCommand()
 end
 
 ns.On("PLAYER_ENTERING_WORLD", function()
-    if Inside() then C_Timer.After(5, function() xpcall(Arrived, geterrorhandler()) end) end
+    if Inside() then C_Timer.After(5, function() xpcall(Arrived, ns.Problem) end) end
 end)
 ns.OnOptionChanged("dungeonQuests", function()
     if ns.db.dungeonQuests then Arrived() end

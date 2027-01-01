@@ -37,6 +37,7 @@ ns.defaults = {
     levelRecap     = true,
     -- Travel
     servicePlaces  = true,
+    newFlights     = true,
     gatherSpots    = true,
     innReminder    = true,
     -- On your screen
@@ -70,6 +71,7 @@ ns.defaults = {
     rankWarn       = true,
     trainWarn      = true,
     talentWarn     = true,
+    gearGrown      = true,
     gearWarn       = true,
     supplyWarn     = true,
     -- Other
@@ -77,6 +79,7 @@ ns.defaults = {
     screenText     = true,
     sounds         = true,
     quiet          = false,
+    problemNotice  = true,
     -- Sizes, in percent of normal. Changed with ns.SetSize.
     arrowSize      = 100,
     textSize       = 100,
@@ -189,6 +192,14 @@ ns.options = {
       tip = "Remembers where they are when you use them, for the buttons on the Tools page that point the arrow to the "
         .. "closest one. All your characters on the same side share the list. Off, nothing new is recorded and what's "
         .. "saved stays." },
+    { section = "Travel", key = "newFlights", label = "New flight master close by",
+      idle = function()
+          if ns.CanReadFlights and not ns.CanReadFlights() then
+              return "This game version doesn't share flight masters with addons."
+          end
+      end,
+      tip = "When you pass within 300 yards of a flight master you haven't visited, says so with a link that points the "
+        .. "arrow there. Once for each until you log in again. New flight masters, on the Tools page, lists them any time." },
     { section = "Travel", key = "gatherSpots", label = "Remember where you gather herbs and ore",
       tip = "Remembers each spot you pick herbs or mine, for the Herbs and Ore buttons on the Tools page. It only "
         .. "knows places you've gathered at yourself. Off, nothing new is recorded and what's saved stays." },
@@ -306,6 +317,9 @@ ns.options = {
           if ns.CanReadTalents and not ns.CanReadTalents() then return "This game version doesn't let addons read talents." end
       end,
       tip = "Reminds you when you level up or log in with talent points you haven't spent. It never spends them for you." },
+    { section = "Alerts", key = "gearGrown", label = "Better gear you've grown into",
+      tip = "When you level up, says if something in your bags that you were too low a level for beats what you're "
+        .. "wearing, by item level. It never puts anything on. Better gear, on the Tools page, shows it any time." },
     { section = "Alerts", key = "gearWarn", label = "Gear close to breaking",
       tip = "Warns once when your most worn item is down to 25%, and again if something breaks. If it isn't "
         .. "repaired, leaving an inn or city reminds you. Gear and supplies, on the Tools page, shows "
@@ -323,6 +337,9 @@ ns.options = {
       tip = "Plays a sound with quest, rare, treasure, quest chat and goal alerts. Off, they're silent." },
     { section = "Other", key = "quiet", label = "Fewer chat messages", keep = true,
       tip = "Hides routine messages such as junk sold or repairs. Warnings still show." },
+    { section = "Other", key = "problemNotice", label = "Say when Streamline has a problem",
+      tip = "If something in Streamline goes wrong, says so once, with a link to a report you can copy to GitHub. "
+        .. "Nothing is ever sent by itself. Report a problem, on the Tools page, opens it any time." },
 }
 
 local optionByKey = {}
@@ -376,10 +393,26 @@ function ns.Catch(fn, ...)
     local ok, result = pcall(fn, ...)
     caught = before
     if not ok then
+        ns.Noted(result)
         lines[#lines + 1] = "Something went wrong: " .. tostring(result)
+        lines[#lines + 1] = ns.Link("report", 0, "Report a problem")
         result = nil
     end
     return lines, result
+end
+
+-- Keep an error for the report you can copy to GitHub (Report.lua).
+function ns.Noted(err, stack)
+    if ns.RecordProblem then pcall(ns.RecordProblem, err, stack) end
+end
+
+-- What to do with an error in Streamline: note it, then let the game show it the way it always does.
+function ns.Problem(err)
+    ns.Noted(err, ns.Try(debugstack, 2))
+    ns.passingOn = true -- Report.lua also hears about errors the game shows, and this one is noted already
+    local ok, result = pcall(geterrorhandler(), err)
+    ns.passingOn = nil
+    return ok and result or err
 end
 
 -- True while a button in the Streamline window is running something, so lists can add buttons of their own.
@@ -503,7 +536,7 @@ end
 
 function ns.FireOptionChanged(key)
     for _, fn in ipairs(optionHooks[key] or {}) do
-        xpcall(fn, geterrorhandler())
+        xpcall(fn, ns.Problem)
     end
 end
 
@@ -566,7 +599,7 @@ end
 local BASICS = {}
 for _, key in ipairs({ "autoAccept", "autoTurnIn", "autoGossip", "skipTrivial", "questGuide", "questArrow", "sellJunk",
     "autoRepair", "guildRepair", "fastLoot", "sellProtect", "waypointArrow", "clickArrow", "corpseArrow",
-    "minimapButton", "questDoneAlert", "bagWarn", "gearWarn", "screenText", "sounds" }) do BASICS[key] = true end
+    "minimapButton", "questDoneAlert", "bagWarn", "gearWarn", "screenText", "sounds", "problemNotice" }) do BASICS[key] = true end
 
 -- Matters of taste rather than help, so a setup leaves them the way you have them.
 local PERSONAL = { declineDuels = true, lootAdviceJunk = true, quiet = true }
@@ -855,7 +888,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
     local list = handlers[event]
     if not list then return end
     for i = 1, #list do
-        xpcall(list[i], geterrorhandler(), event, ...)
+        xpcall(list[i], ns.Problem, event, ...)
     end
 end)
 
@@ -891,7 +924,7 @@ ns.On("ADDON_LOADED", function(_, name)
     StreamlineDB.deathRecap = nil -- option removed in 1.3.1
     ns.db = StreamlineDB
     for _, fn in ipairs(ns.inits) do
-        xpcall(fn, geterrorhandler())
+        xpcall(fn, ns.Problem)
     end
 end)
 
@@ -961,6 +994,7 @@ local function Help()
         "/sl goal 30  /  /sl goal gold 100  /  /sl goal clear  - session goal bar",
         "/sl way 45.2 67.8 [note]  /  /sl way clear  - waypoint arrow",
         "/sl near repair  - point the arrow to the closest one you know (also vendor, mail, flight, inn, herbs or ore)",
+        "/sl flights  - flight masters you haven't visited yet, closest first",
         "/sl hearth  - where your hearthstone takes you, when it's ready, and your rested experience",
         "/sl dungeon  - your dungeon and raid quests, and what each still needs",
         "/sl group  - which quests your group shares, who still needs what, and links to share",
@@ -970,6 +1004,7 @@ local function Help()
         "/sl shopping  - with a profession open: skill-up recipes and the materials you need",
         "/sl ranks  - spells on your action bars that you know a higher rank of",
         "/sl train  - what you can learn from the trainers you've visited, and what it costs",
+        "/sl gear  - gear in your bags that beats what you're wearing, now and at later levels",
         "/sl check  - how worn your gear is, and how much food, water and ammo you have",
         "/sl sort  - sort your bags",
         "/sl sell  - sell gray junk (vendor must be open)",
@@ -981,6 +1016,7 @@ local function Help()
         "/sl off <option>  /  /sl on <option>  - turn one option off or on, for example /sl off 3",
         "/sl off  /  /sl on  - turn everything off, then back on the way you had it",
         "/sl reset  - put every option back to its default",
+        "/sl report  - make a problem report you can copy to GitHub",
         "Hold Shift while talking to an NPC or opening a vendor to pause Streamline.",
     }
     for _, line in ipairs(lines) do ns.Line("   " .. line) end
@@ -1055,6 +1091,12 @@ SlashCmdList.STREAMLINE = function(msg)
         ns.CheckCommand()
     elseif cmd == "near" or cmd == "nearest" then
         ns.NearCommand(rest)
+    elseif cmd == "flights" then
+        ns.FlightsCommand()
+    elseif cmd == "gear" or cmd == "upgrades" then
+        ns.GearCommand()
+    elseif cmd == "report" or cmd == "bug" then
+        ns.OpenReport()
     elseif cmd == "hearth" or cmd == "hearthstone" then
         ns.HearthCommand()
     elseif cmd == "dungeon" or cmd == "dungeons" then

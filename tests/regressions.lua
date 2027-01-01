@@ -1,9 +1,9 @@
--- Regression tests for the issues found in the two reviews of 1.15.0. No game needed: run from the addon's
--- folder with    lua5.1 tests/regressions.lua
+-- Regression tests for the issues found in the two reviews of 1.15.0, and for what 1.16.0 added. No game
+-- needed: run from the addon's folder with    lua5.1 tests/regressions.lua
 -- Each test starts a fresh simulated game. Selling and buying back take a moment there, as they do
 -- with a real server, and can be refused. Don't put this file in Streamline.toc.
-local MODULES = { "Core", "Performance", "Metrics", "Recap", "QuestGuide", "Dungeon", "GroupQuests", "Loot",
-    "Gathering", "Inventory", "Restock", "Alts", "Trainer", "Talents", "Supplies", "Navigation", "Corpse", "Services",
+local MODULES = { "Core", "Report", "Performance", "Metrics", "Recap", "QuestGuide", "Dungeon", "GroupQuests", "Loot",
+    "Gathering", "Inventory", "Upgrades", "Restock", "Alts", "Trainer", "Talents", "Supplies", "Navigation", "Corpse", "Services",
     "Hearth", "Notes", "Options", "Tools" }
 
 ---------------------------------------------------------------------------
@@ -150,7 +150,10 @@ local function World()
     w.C_Item = {
         GetItemInfo = function(item)
             local i = w.items[IdOf(item)]
-            if i then return i.name, item, i.quality, 1, 1, "", "", 20, "", 0, i.price, i.class or 15, i.subclass or 0, 0 end
+            if i then
+                return i.name, item, i.quality, i.level or 1, i.minLevel or 1, "", "", 20, i.equip or "", 0, i.price,
+                    i.class or 15, i.subclass or 0, 0
+            end
         end,
         GetItemInfoInstant = function(item)
             local i = w.items[IdOf(item)]
@@ -1378,6 +1381,384 @@ test("V6 selling cloth when a quest wants bolts stays quiet; the quests that wan
     equal(Times(w, "You sold"), 1)
     for _, title in ipairs({ "Big Order", "Small Order", "Bags" }) do has(w.text(), "[" .. title .. "]") end
     hasnt(w.text(), "[Bolts]")
+end)
+
+---------------------------------------------------------------------------
+-- 1.16.0: gear you've grown into
+---------------------------------------------------------------------------
+-- worn = { [slot] = link }. w.gear(id, name, slot kind, item level, level needed) makes a piece of gear.
+local function Wardrobe(level, more)
+    return Game(function(w)
+        w.level, w.worn = level, {}
+        w.GetInventoryItemLink = function(_, slot) return w.worn[slot] end
+        w.C_Item.IsEquippableItem = function(link) return w.items[tonumber(link:match("item:(%d+)"))].equip ~= nil end
+        w.C_PlayerInfo = { CanUseItem = function(id) return not w.items[id].forbidden end }
+        function w.gear(id, name, equip, itemLevel, minLevel)
+            local link = w.item(id, name, 10, 2)
+            local i = w.items[id]
+            i.equip, i.level, i.minLevel, i.class = equip, itemLevel, minLevel, 4
+            return link
+        end
+        function w.levelUp(to)
+            w.level = to
+            w.fire("PLAYER_LEVEL_UP", to)
+        end
+        w.worn[5] = w.gear(501, "Old Robe", "INVTYPE_CHEST", 12, 8)
+        local Info = w.C_Item.GetItemInfo
+        w.C_Item.GetItemInfo = function(link) -- w.loading: an item the game doesn't know yet
+            if w.loading and tostring(link):find("item:" .. w.loading .. ":") then return nil end
+            return Info(link)
+        end
+        if more then more(w) end
+    end)
+end
+local function Put(w, ...) for slot, link in ipairs({ ... }) do w.bag[slot] = { link = link, count = 1 } end end
+
+test("G1 levelling up names gear you can wear from now on, once, and only if it's better", function()
+    local w = Wardrobe(14)
+    Put(w, w.gear(1, "New Robe", "INVTYPE_ROBE", 20, 15), w.gear(2, "Weak Robe", "INVTYPE_ROBE", 9, 15),
+        w.gear(3, "Later Robe", "INVTYPE_ROBE", 30, 16))
+    w.levelUp(15)
+    w.wait(10)
+    has(w.text(), "Level 15")
+    has(w.text(), "[New Robe]")
+    has(w.text(), "item level 20 vs 12 on your")
+    hasnt(w.text(), "Weak Robe")
+    hasnt(w.text(), "Later Robe")
+    w.log = {}
+    w.wait(60)
+    hasnt(w.text(), "New Robe")
+    w.worn[5] = w.bag[1].link
+    w.bag[1] = nil
+    w.levelUp(16)
+    w.wait(10)
+    has(w.text(), "[Later Robe]")
+end)
+test("G2 quiet about gear you could already wear, can't use, or that a quest wants", function()
+    local w = Wardrobe(14)
+    Put(w, w.gear(1, "Known Robe", "INVTYPE_ROBE", 20, 14), w.gear(2, "Plate", "INVTYPE_CHEST", 40, 15),
+        w.gear(3, "Quest Robe", "INVTYPE_ROBE", 25, 15))
+    w.items[2].forbidden = true
+    w.quests = { { id = 1, title = "Bring it", objectives = { { "Quest Robe", 0, 1 } } } }
+    w.levelUp(15)
+    w.wait(20)
+    hasnt(w.text(), "better")
+end)
+test("G3 several levels at once, a fight, and only the best for each spot", function()
+    local w = Wardrobe(14)
+    local fighting = true
+    w.InCombatLockdown = function() return fighting end
+    Put(w, w.gear(1, "Good Robe", "INVTYPE_ROBE", 20, 15), w.gear(2, "Best Robe", "INVTYPE_ROBE", 24, 16),
+        w.gear(3, "Boots", "INVTYPE_FEET", 18, 15))
+    w.levelUp(15)
+    w.levelUp(16)
+    w.wait(20)
+    hasnt(w.text(), "better")
+    fighting = false
+    w.fire("PLAYER_REGEN_ENABLED")
+    w.wait(5)
+    has(w.text(), "Level 16: you can wear 2 better things")
+    has(w.text(), "[Best Robe]")
+    has(w.text(), "[Boots]|h|r: item level 18, and that slot is empty")
+    hasnt(w.text(), "Good Robe")
+end)
+test("G4 waits for an item the game is still loading", function()
+    local w = Wardrobe(14)
+    Put(w, w.gear(1, "Slow Robe", "INVTYPE_ROBE", 20, 15))
+    w.loading = 1
+    w.levelUp(15)
+    w.wait(7)
+    hasnt(w.text(), "better")
+    w.loading = nil
+    w.wait(3)
+    has(w.text(), "[Slow Robe]")
+    w = Wardrobe(14)
+    Put(w, w.gear(1, "Lost Robe", "INVTYPE_ROBE", 20, 15), w.gear(2, "New Robe", "INVTYPE_ROBE", 18, 15))
+    w.loading = 1
+    w.levelUp(15)
+    w.wait(30)
+    has(w.text(), "[New Robe]") -- doesn't wait forever
+end)
+test("G5 its switch, and the button that lists now and later", function()
+    local w = Wardrobe(14)
+    w.worn[16] = w.gear(7, "Staff", "INVTYPE_2HWEAPON", 10, 5)
+    Put(w, w.gear(1, "New Robe", "INVTYPE_ROBE", 20, 15), w.gear(2, "Later Robe", "INVTYPE_ROBE", 30, 18),
+        w.gear(3, "Orb", "INVTYPE_HOLDABLE", 16, 5))
+    w.cmd("off gearGrown")
+    w.log = {}
+    w.levelUp(15)
+    w.wait(20)
+    hasnt(w.text(), "New Robe")
+    w.cmd("")
+    w.press("Better gear")
+    has(w.box(), "[New Robe]")
+    has(w.box(), "Level 18: |cffffffff|Hitem:2:|h[Later Robe]")
+    has(w.box(), "give up your two-handed weapon")
+    w.bag = {}
+    Put(w, w.gear(4, "White Shirt", "INVTYPE_BODY", 1, 1), w.gear(5, "Tabard", "INVTYPE_TABARD", 1, 1))
+    w.press("Better gear")
+    has(w.box(), "Nothing in your bags")
+end)
+test("G6 a two-handed weapon says what would have to come off", function()
+    local w = Wardrobe(14)
+    w.worn[16], w.worn[17] = w.gear(7, "Dagger", "INVTYPE_WEAPON", 10, 5), w.gear(8, "Orb", "INVTYPE_HOLDABLE", 10, 5)
+    Put(w, w.gear(1, "Staff", "INVTYPE_2HWEAPON", 20, 15))
+    w.levelUp(15)
+    w.wait(10)
+    has(w.text(), "needs both hands, so your |cffffffff|Hitem:8:|h[Orb]|h|r would have to come off")
+end)
+
+---------------------------------------------------------------------------
+-- 1.16.0: flight masters you haven't visited
+---------------------------------------------------------------------------
+-- Zone 10 is 1000 yards across and lies on continent 2. nodes = { { id, name, x, y, faction, new } }
+local function Airfield(nodes, before)
+    return Game(function(w)
+        w.Enum.FlightPathFaction = { Neutral = 0, Horde = 1, Alliance = 2 }
+        w.C_Map.GetMapInfo = function(map)
+            return map == 10 and { name = "Forest", mapType = 3, parentMapID = 2 } or { name = "Land", mapType = 2 }
+        end
+        w.nodes, w.reads = nodes, 0
+        w.C_TaxiMap = { GetTaxiNodesForMap = function()
+            local out = {}
+            w.reads = w.reads + 1
+            for _, n in ipairs(w.nodes) do
+                out[#out + 1] = { nodeID = n[1], name = n[2], position = Position(n[3], n[4]), faction = n[5] or 0,
+                    isUndiscovered = n[6] ~= false }
+            end
+            return out
+        end }
+        if before then before(w) end
+    end)
+end
+
+test("F1 says so once when you come within 300 yards, and the link points the arrow", function()
+    local w = Airfield({ { 5, "Oak Post, Forest", 0.5, 0.1 } })
+    w.wait(30)
+    hasnt(w.text(), "flight master")
+    w.at = { 10, 0.5, 0.35 }
+    w.wait(6)
+    has(w.text(), "You haven't visited the flight master close by: Oak Post, Forest 50.0, 10.0, about 250 yards north")
+    w.click("Point the arrow")
+    equal(w.ns.GetWaypoint().y, 0.1)
+    equal(w.ns.GetWaypoint().note, "Oak Post, Forest")
+    w.log = {}
+    w.at = { 10, 0.5, 0.9 }
+    w.wait(90)
+    w.at = { 10, 0.5, 0.35 }
+    w.wait(30)
+    hasnt(w.text(), "haven't visited")
+end)
+test("F2 quiet about known and enemy ones, in a fight, in the air and while dead", function()
+    local w = Airfield({ { 5, "Known", 0.5, 0.5, 0, false }, { 6, "Enemy", 0.5, 0.5, 1 } })
+    w.wait(20)
+    hasnt(w.text(), "flight master")
+    for _, what in ipairs({ "InCombatLockdown", "UnitOnTaxi", "UnitIsDeadOrGhost" }) do
+        local busy = true
+        local g = Airfield({ { 5, "Oak Post", 0.5, 0.5 } }, function(g) g[what] = function() return busy end end)
+        g.wait(20)
+        hasnt(g.text(), "flight master")
+        busy = false
+        g.wait(6)
+        has(g.text(), "Oak Post")
+    end
+end)
+test("F3 talking to one counts as visiting it, even if the map still says it's new", function()
+    local w = Airfield({ { 5, "Oak Post", 0.5, 0.5 }, { 6, "Far Post", 0.9, 0.9 } }, function(w)
+        w.C_TaxiMap.Real = w.C_TaxiMap.GetTaxiNodesForMap
+        w.at = nil
+    end)
+    w.at = { 10, 0.5, 0.5 }
+    w.npc = "Gryphon Master"
+    w.fire("TAXIMAP_OPENED", 1)
+    w.wait(30)
+    hasnt(w.text(), "haven't visited")
+    w.cmd("flights")
+    hasnt(w.text(), "Oak Post")
+    has(w.text(), "Far Post")
+end)
+test("F4 the list: closest first, each once, and only ten", function()
+    local nodes = {}
+    for i = 1, 13 do nodes[i] = { i, "Post " .. i, 0.5, 0.5 + 0.03 * (14 - i) } end
+    local w = Airfield(nodes, function(w) w.at = { 10, 0.5, 0 } end)
+    w.cmd("flights")
+    local first, second = w.text():find("Post 13", 1, true), w.text():find("Post 12", 1, true)
+    assert(first and second and first < second, w.text())
+    has(w.text(), "and 3 more")
+    equal(select(2, w.text():gsub("Post 13", "")), 1)
+    w.nodes = {}
+    w.log = {}
+    w.cmd("flights")
+    has(w.text(), "no flight master")
+end)
+test("F5 its switch stops the checks, and the map isn't read all the time", function()
+    local w = Airfield({ { 5, "Oak Post", 0.5, 0.1 } })
+    w.reads = 0
+    w.wait(60)
+    assert(w.reads <= 4, "read the map " .. w.reads .. " times in a minute")
+    w.cmd("off newFlights")
+    w.reads, w.log = 0, {}
+    w.at = { 10, 0.5, 0.2 }
+    w.wait(120)
+    equal(w.reads, 0)
+    hasnt(w.text(), "Oak Post")
+    w.cmd("on newFlights")
+    w.wait(6)
+    has(w.text(), "Oak Post")
+end)
+test("F6 game versions without flight points on the map, and places without a position", function()
+    local w = Game()
+    w.cmd("flights")
+    has(w.text(), "doesn't share flight masters")
+    w = Airfield({ { 5, "Oak Post", 0.5, 0.5 } }, function(w) w.at = nil end)
+    w.wait(30)
+    hasnt(w.text(), "Oak Post")
+end)
+
+---------------------------------------------------------------------------
+-- 1.16.0: the problem report
+---------------------------------------------------------------------------
+-- Here errors go where they would in the game, instead of failing the test.
+local function Shaky(before)
+    return Game(function(w)
+        w.shown = {}
+        w.geterrorhandler = function() return function(err)
+            w.shown[#w.shown + 1] = err
+            if w.ScriptErrorsFrame then w.ScriptErrorsFrame:DisplayMessageInternal(err, 0, "") end
+        end end
+        w.xpcall = function(fn, handler, ...)
+            local result = { pcall(fn, ...) }
+            if not result[1] then handler(result[2]) end
+            return unpack(result)
+        end
+        w.hooksecurefunc = function(object, name, after)
+            if type(object) == "string" then return end
+            local original = object[name]
+            object[name] = function(...) original(...) after(...) end
+        end
+        w.ScriptErrorsFrame = { DisplayMessageInternal = function() end }
+        w.GetBuildInfo = function() return "1.60.1", "70000", "Dec 1 2026", 16001 end
+        w.GetLocale = function() return "enUS" end
+        w.GetGuildInfo = function() return "Night Owls" end
+        if before then before(w) end
+    end)
+end
+local function Broken(w, text) w.ns.On("TEST", function() error("Interface/AddOns/Streamline/Loot.lua:12: " .. text, 0) end) end
+
+test("R1 an error is still shown by the game, counted once, and mentioned in chat once", function()
+    local w = Shaky()
+    Broken(w, "attempt to index field 'x' (a nil value)")
+    for _ = 1, 3 do w.fire("TEST") end
+    w.wait(30)
+    equal(#w.shown, 3)
+    equal(select(2, w.text():gsub("didn't work just now", "")), 1)
+    local report = w.ns.ReportText()
+    has(report, "1. Loot.lua:12: attempt to index field 'x' (a nil value) (3 times, just now)")
+    hasnt(report, "2. ")
+end)
+test("R2 errors from clicks count too, other addons' don't", function()
+    local w = Shaky()
+    w.ScriptErrorsFrame:DisplayMessageInternal("Interface/AddOns/Streamline/Tools.lua:5: bad click", 0,
+        '[string "@Interface/AddOns/Streamline/Tools.lua"]:5: in function <Interface/AddOns/Streamline/Tools.lua:1>\n'
+        .. '[string "@Interface/AddOns/Streamline/Options.lua"]:77: in function "x"')
+    w.ScriptErrorsFrame:DisplayMessageInternal("Interface/AddOns/Other/Main.lua:5: not ours\nAddOns/Streamline/Core.lua", 0, "")
+    w.ScriptErrorsFrame:DisplayMessageInternal("Interface/AddOns/Streamline/Tools.lua:6: a warning", 1, "")
+    w.fire("ADDON_ACTION_FORBIDDEN", "Streamline", "CastSpell()")
+    w.fire("ADDON_ACTION_FORBIDDEN", "Other", "Jump()")
+    local report = w.ns.ReportText()
+    has(report, "Tools.lua:5: bad click")
+    has(report, "from Options.lua:77")
+    has(report, "The game blocked CastSpell()")
+    hasnt(report, "not ours")
+    hasnt(report, "a warning")
+    hasnt(report, "Jump")
+end)
+test("R3 no names, realms, guilds, notes or folders in it", function()
+    local w = Shaky(function(w)
+        w.party = { { name = "Brunhild" } }
+        w.target = "Zugzug"
+        w.StreamlineAltsDB = { Home = { Bankalt = { bags = {}, bank = {} } } }
+        w.StreamlineDB = { notes = { ["grumpy-farrealm"] = "secret note" } }
+    end)
+    Broken(w, "no value for Brunhild, Zugzug, BANKALT, grumpy of FarRealm, <Night Owls>, Home and Me in C:\\Games\\Me\\x.lua "
+        .. "|cffff0000|Hplayer:Brunhild|h[Brunhild]|h|r but Mender and Homestead stay")
+    w.fire("TEST")
+    local report = w.ns.ReportText()
+    for _, name in ipairs({ "Brunhild", "Zugzug", "BANKALT", "grumpy", "FarRealm", "Night Owls", "Games", "secret", "|" }) do
+        hasnt(report, name)
+    end
+    hasnt(report, " Me ")
+    hasnt(report, "Home ")
+    has(report, "Mender and Homestead stay")
+    hasnt(w.ns.ReportLink(), "Brunhild")
+    for _, p in ipairs(w.StreamlineDB.problems) do hasnt(p.what, "Brunhild") end
+end)
+test("R4 the window: read-only boxes, one click to select, and a link that fills in the page", function()
+    local w = Shaky()
+    w.cmd("off coordinates")
+    w.ns.SetSize("arrowSize", 120)
+    w.cmd("")
+    w.press("Report a problem")
+    assert(w.StreamlineReportFrame:IsShown())
+    local boxes = {}
+    for _, f in ipairs(w.all) do if f.kind == "EditBox" and f.full then boxes[#boxes + 1] = f end end
+    equal(#boxes, 2)
+    local report, link = boxes[1], boxes[2]
+    has(report.text, "game 1.60.1 (70000, 16001), language enUS")
+    has(report.text, "Turned off: Coordinates under the minimap")
+    has(report.text, "Sizes: arrow 120%")
+    has(report.text, "hasn't noticed any errors")
+    assert(link.text:find("^https://github%.com/jtpsinc/Streamline/issues/new%?title=[%w%%%-_%.~%+]+&body=[%w%%%-_%.~%+]+$"), link.text)
+    local body = link.text:match("&body=(.*)$"):gsub("%+", " "):gsub("%%(%x%x)", function(x) return string.char(tonumber(x, 16)) end)
+    has(body, report.text)
+    local before = report.text
+    report.text = "oops"
+    report.scripts.OnTextChanged(report, true)
+    equal(report.text, before)
+    local selected
+    function link.HighlightText() selected = true end
+    w.press("Select the link")
+    assert(selected)
+end)
+test("R5 the longest report still fits in a link", function()
+    local w = Shaky()
+    for _, opt in ipairs(w.ns.options) do w.ns.db[opt.key] = not w.ns.defaults[opt.key] end
+    for i = 1, 9 do
+        w.ns.RecordProblem("Interface/AddOns/Streamline/Loot.lua:" .. i .. ": " .. ("h\195\169 (x) "):rep(200))
+    end
+    assert(#w.ns.ReportLink() < 8000, "the link has " .. #w.ns.ReportLink() .. " characters")
+    equal(#w.ns.db.problems, 5)
+    has(w.ns.ReportText(), "Loot.lua:9")
+    hasnt(w.ns.ReportText(), "Loot.lua:4:")
+end)
+test("R6 its switch, errors before the settings load, and errors of an older version", function()
+    local w = Shaky(function(w)
+        w.C_AddOns = { GetAddOnMetadata = function() return w.version or "2" end }
+        w.StreamlineDB = { problems = { { what = "old one", count = 1, at = 1, version = "1" } } }
+        -- An error while the addon is still loading, as soon as it listens for them.
+        w.hooksecurefunc = function(object, _, after)
+            if type(object) == "string" then return end
+            after(object, "Interface/AddOns/Streamline/Loot.lua:9: early one", 0, "")
+        end
+    end)
+    hasnt(w.ns.ReportText(), "old one")
+    has(w.ns.ReportText(), "Loot.lua:9: early one")
+    w.cmd("off problemNotice")
+    w.log = {}
+    Broken(w, "quiet one")
+    w.fire("TEST")
+    w.wait(10)
+    hasnt(w.text(), "didn't work")
+    has(w.ns.ReportText(), "quiet one")
+end)
+test("R7 a button that fails says so and offers the report", function()
+    local w = Shaky()
+    w.ns.CheckCommand = function() error("Interface/AddOns/Streamline/Supplies.lua:3: oh no", 0) end
+    w.cmd("")
+    w.press("Gear and supplies")
+    has(w.box(), "Something went wrong")
+    has(w.box(), "[Report a problem]")
+    has(w.ns.ReportText(), "Supplies.lua:3: oh no")
 end)
 
 print(("%d regression tests, %d passed, %d failed"):format(total, total - failed, failed))

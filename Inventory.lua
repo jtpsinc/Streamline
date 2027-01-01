@@ -515,7 +515,7 @@ Watch = function()
 
     local waiting = buying or #unsure > 0 or StillLoading()
     if waiting and not watcher then
-        watcher = C_Timer.NewTicker(0.3, function() xpcall(Watch, geterrorhandler()) end)
+        watcher = C_Timer.NewTicker(0.3, function() xpcall(Watch, ns.Problem) end)
     elseif watcher and not waiting then
         watcher:Cancel()
         watcher = nil
